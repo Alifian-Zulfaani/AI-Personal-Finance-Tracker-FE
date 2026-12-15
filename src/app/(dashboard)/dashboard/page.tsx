@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { transactionService } from "@/services";
-import { getApiErrorMessage } from "@/services/api";
-import { TransactionSummary, Transaction } from "@/types";
+import { useDashboard } from "@/hooks";
 import {
   formatRupiah,
   getGreeting,
@@ -13,7 +11,6 @@ import {
   formatHeaderDate,
 } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
 import { CategoryIcon } from "@/components/transactions/CategoryIcon";
 import {
   ArrowDown,
@@ -44,50 +41,8 @@ interface CustomTooltipProps {
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { toast } = useToast();
-  const [summary, setSummary] = useState<TransactionSummary | null>(null);
-  const [recentTx, setRecentTx] = useState<Transaction[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hideBalance, setHideBalance] = useState(false);
-
-  const loadDashboardData = useCallback(async () => {
-    try {
-      const [summaryRes, txRes] = await Promise.all([
-        transactionService.getSummary(),
-        transactionService.getAll({ limit: 5, sortBy: "date", sortOrder: "desc" }),
-      ]);
-
-      if (summaryRes.data.data) setSummary(summaryRes.data.data);
-      if (txRes.data.data) setRecentTx(txRes.data.data.transactions);
-    } catch (error: unknown) {
-      toast(getApiErrorMessage(error, "Gagal memuat data dashboard."), "error");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    loadDashboardData();
-    const onUpdated = () => loadDashboardData();
-    window.addEventListener("transactions:updated", onUpdated);
-    return () => window.removeEventListener("transactions:updated", onUpdated);
-  }, [loadDashboardData]);
-
-  const categoryEntries = summary
-    ? Object.entries(summary.categoryBreakdown).sort((a, b) => b[1] - a[1])
-    : [];
-  const totalCategoryExpense = categoryEntries.reduce((acc, [, val]) => acc + val, 0);
-
-  const topCategories = categoryEntries.slice(0, 3).map(([name, value]) => ({
-    name,
-    value,
-    percent: totalCategoryExpense > 0 ? Math.round((value / totalCategoryExpense) * 100) : 0,
-  }));
-
-  const trendRangeLabel =
-    summary && summary.monthlyTrend.length >= 2
-      ? `${summary.monthlyTrend[0].month} – ${summary.monthlyTrend[summary.monthlyTrend.length - 1].month}`
-      : "";
+  const { summary, recentTx, isLoading, topCategories, trendRangeLabel } = useDashboard();
+  const [hideBalance, setHideBalance] = useState(true);
 
   const initials = (user?.name || "U")
     .split(" ")

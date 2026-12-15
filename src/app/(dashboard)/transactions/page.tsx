@@ -1,15 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { transactionService } from "@/services";
-import { getApiErrorMessage } from "@/services/api";
+import { useState } from "react";
+import { useTransactions } from "@/hooks";
 import { Transaction } from "@/types";
-import {
-  formatRupiah,
-  formatTime,
-  formatGroupDateLabel,
-  formatDateShort,
-} from "@/lib/utils";
+import { formatRupiah, formatTime, formatDateShort } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -20,12 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/toast";
 import { CategoryIcon } from "@/components/transactions/CategoryIcon";
-import {
-  TransactionFormModal,
-  DEFAULT_CATEGORIES,
-} from "@/components/transactions/TransactionFormModal";
+import { TransactionFormModal } from "@/components/transactions/TransactionFormModal";
 import {
   Search,
   Pencil,
@@ -38,100 +28,31 @@ import {
 } from "lucide-react";
 
 export default function TransactionsPage() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
-  const [isLoading, setIsLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [filterType, setFilterType] = useState("");
-  const [filterCategory, setFilterCategory] = useState("");
-  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const {
+    groupedTransactions,
+    categories,
+    isLoading,
+    page,
+    setPage,
+    totalPages,
+    total,
+    filterType,
+    setFilterType,
+    filterCategory,
+    setFilterCategory,
+    searchQuery,
+    setSearchQuery,
+    setDebouncedSearch,
+    deleteTransaction,
+    clearFilters,
+    hasActiveFilters,
+  } = useTransactions();
 
-  // Form & Action sheets
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
-
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const loadCategories = useCallback(async () => {
-    try {
-      const res = await transactionService.getCategories();
-      if (res.data.data?.categories) {
-        setCategories(res.data.data.categories);
-      }
-    } catch {
-      // Fallback to defaults
-    }
-  }, []);
-
-  const loadTransactions = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const params: {
-        page: number;
-        limit: number;
-        sortBy: string;
-        sortOrder: string;
-        type?: string;
-        category?: string;
-        search?: string;
-      } = { page, limit: 15, sortBy: "date", sortOrder: "desc" };
-      if (filterType) params.type = filterType;
-      if (filterCategory) params.category = filterCategory;
-      if (debouncedSearch) params.search = debouncedSearch;
-
-      const res = await transactionService.getAll(params);
-      if (res.data.data) {
-        setTransactions(res.data.data.transactions);
-        setTotalPages(res.data.data.pagination.totalPages);
-        setTotal(res.data.data.pagination.total);
-      }
-    } catch (error: unknown) {
-      toast(getApiErrorMessage(error, "Gagal memuat data transaksi."), "error");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, filterType, filterCategory, debouncedSearch, toast]);
-
-  useEffect(() => {
-    loadCategories();
-  }, [loadCategories]);
-
-  useEffect(() => {
-    loadTransactions();
-    const onUpdated = () => {
-      loadTransactions();
-      loadCategories();
-    };
-    window.addEventListener("transactions:updated", onUpdated);
-    return () => window.removeEventListener("transactions:updated", onUpdated);
-  }, [loadTransactions, loadCategories]);
-
-  const groupedTransactions = useMemo(() => {
-    const groups: { label: string; items: Transaction[] }[] = [];
-    for (const tx of transactions) {
-      const label = formatGroupDateLabel(tx.date);
-      const existing = groups.find((g) => g.label === label);
-      if (existing) {
-        existing.items.push(tx);
-      } else {
-        groups.push({ label, items: [tx] });
-      }
-    }
-    return groups;
-  }, [transactions]);
 
   const openCreateForm = () => {
     setEditingTx(null);
@@ -144,25 +65,18 @@ export default function TransactionsPage() {
     setShowForm(true);
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await transactionService.delete(id);
-      toast("Transaksi berhasil dihapus!", "success");
+  const handleConfirmDelete = async () => {
+    if (!showDeleteConfirm) return;
+    const deleted = await deleteTransaction(showDeleteConfirm);
+    if (deleted) {
       setShowDeleteConfirm(null);
       setSelectedTx(null);
-      loadTransactions();
-    } catch (error: unknown) {
-      toast(getApiErrorMessage(error, "Gagal menghapus transaksi."), "error");
     }
   };
 
-  const clearFilters = () => {
-    setFilterType("");
-    setFilterCategory("");
-    setSearchQuery("");
-    setDebouncedSearch("");
+  const handleClearFilters = () => {
+    clearFilters();
     setShowCategoryPicker(false);
-    setPage(1);
   };
 
   const isAllActive = !filterType && !filterCategory;
@@ -223,7 +137,7 @@ export default function TransactionsPage() {
         <div className="grid grid-cols-4 gap-1.5">
           <button
             type="button"
-            onClick={clearFilters}
+            onClick={handleClearFilters}
             className={`px-2 py-2 rounded-full text-xs font-semibold transition-colors truncate ${
               isAllActive
                 ? "bg-primary text-primary-foreground"
@@ -390,12 +304,12 @@ export default function TransactionsPage() {
       ) : (
         <div className="editorial-card p-8 text-center space-y-3">
           <p className="text-sm text-muted-foreground">
-            {filterType || filterCategory || debouncedSearch
+            {hasActiveFilters
               ? "Tidak ada transaksi yang cocok dengan filter."
               : "Belum ada transaksi yang tercatat."}
           </p>
-          {filterType || filterCategory || debouncedSearch ? (
-            <Button variant="outline" size="sm" onClick={clearFilters}>
+          {hasActiveFilters ? (
+            <Button variant="outline" size="sm" onClick={handleClearFilters}>
               Reset Filter
             </Button>
           ) : (
@@ -497,9 +411,7 @@ export default function TransactionsPage() {
             </Button>
             <Button
               variant="destructive"
-              onClick={() =>
-                showDeleteConfirm && handleDelete(showDeleteConfirm)
-              }
+              onClick={handleConfirmDelete}
               className="flex-1"
             >
               Hapus

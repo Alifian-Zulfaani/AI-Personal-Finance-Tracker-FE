@@ -1,13 +1,10 @@
 "use client";
 
-import { Fragment, useState, useRef, useEffect, useCallback } from "react";
-import { aiService } from "@/services";
-import { getApiErrorMessage } from "@/services/api";
-import { ChatSession, ChatMessage } from "@/types";
+import { Fragment, useState, useRef, useEffect } from "react";
+import { useChat } from "@/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
 import {
   Send,
   Plus,
@@ -52,58 +49,34 @@ const QUICK_PROMPTS = [
 ];
 
 export default function ChatPage() {
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [activeSession, setActiveSession] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const {
+    sessions,
+    activeSession,
+    messages,
+    isSending,
+    isLoadingSessions,
+    isLoadingMessages,
+    loadMessages,
+    startNewChat,
+    sendMessage,
+  } = useChat();
+
   const [inputMessage, setInputMessage] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
-
-  const loadSessions = useCallback(async () => {
-    try {
-      const res = await aiService.getChatSessions();
-      if (res.data.data) {
-        setSessions(res.data.data.sessions);
-      }
-    } catch (error: unknown) {
-      toast(getApiErrorMessage(error, "Gagal memuat riwayat percakapan."), "error");
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    loadSessions();
-  }, [loadSessions]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const loadMessages = async (sessionId: string) => {
-    setIsLoadingMessages(true);
-    setActiveSession(sessionId);
+  const handleSelectSession = async (sessionId: string) => {
     setShowHistoryDrawer(false);
-    try {
-      const res = await aiService.getChatMessages(sessionId);
-      if (res.data.data) {
-        setMessages(res.data.data.session.messages);
-      }
-    } catch (error: unknown) {
-      toast(getApiErrorMessage(error, "Gagal memuat pesan."), "error");
-    } finally {
-      setIsLoadingMessages(false);
-    }
+    await loadMessages(sessionId);
   };
 
-  const startNewChat = () => {
-    setActiveSession(null);
-    setMessages([]);
+  const handleNewChat = () => {
+    startNewChat();
     setShowHistoryDrawer(false);
     inputRef.current?.focus();
   };
@@ -111,46 +84,8 @@ export default function ChatPage() {
   const handleSend = async (overrideMessage?: string) => {
     const text = (overrideMessage ?? inputMessage).trim();
     if (!text || isSending) return;
-
-    if (!overrideMessage) {
-      setInputMessage("");
-    }
-    setIsSending(true);
-
-    const tempUserMsg: ChatMessage = {
-      id: `temp-${Date.now()}`,
-      sessionId: activeSession || "",
-      role: "USER",
-      content: text,
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, tempUserMsg]);
-
-    try {
-      const res = await aiService.chat(text, activeSession || undefined);
-      if (res.data.data) {
-        const { sessionId, message } = res.data.data;
-
-        if (!activeSession) {
-          setActiveSession(sessionId);
-          loadSessions();
-        }
-
-        const aiMsg: ChatMessage = {
-          id: `ai-${Date.now()}`,
-          sessionId,
-          role: "ASSISTANT",
-          content: message,
-          createdAt: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, aiMsg]);
-      }
-    } catch (error: unknown) {
-      toast(getApiErrorMessage(error, "Gagal mengirim pesan. Coba lagi."), "error");
-      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
-    } finally {
-      setIsSending(false);
-    }
+    if (!overrideMessage) setInputMessage("");
+    await sendMessage(text);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -186,7 +121,7 @@ export default function ChatPage() {
 
         <button
           type="button"
-          onClick={startNewChat}
+          onClick={handleNewChat}
           aria-label="Percakapan baru"
           className="h-9 w-9 rounded-xl border border-border bg-card flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
         >
@@ -319,7 +254,7 @@ export default function ChatPage() {
               </div>
               <div className="p-3 border-b border-border">
                 <Button
-                  onClick={startNewChat}
+                  onClick={handleNewChat}
                   variant="outline"
                   size="sm"
                   className="w-full"
@@ -339,7 +274,7 @@ export default function ChatPage() {
                     <button
                       key={session.id}
                       type="button"
-                      onClick={() => loadMessages(session.id)}
+                      onClick={() => handleSelectSession(session.id)}
                       className={cn(
                         "w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-2",
                         activeSession === session.id
