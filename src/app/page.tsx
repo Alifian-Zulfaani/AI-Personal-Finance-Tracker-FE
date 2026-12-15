@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import {
-  Wallet,
   ArrowRight,
   ArrowDown,
   ArrowUp,
@@ -42,12 +42,7 @@ export default function HomePage() {
     <div className="app-shell flex flex-col">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border px-5 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center">
-            <Wallet className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-bold text-base tracking-tight">FinTracker</span>
-        </div>
+        <BrandLogo size="md" />
         <Link href={isAuthenticated ? "/dashboard" : "/login"}>
           <Button variant="ghost" size="sm" className="text-primary font-semibold px-3">
             {isAuthenticated ? "Dashboard" : "Masuk"}

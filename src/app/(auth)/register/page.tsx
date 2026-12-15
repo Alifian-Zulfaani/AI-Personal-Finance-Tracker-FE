@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
-import { Wallet, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -56,14 +57,7 @@ export default function RegisterPage() {
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
-        <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
-            <Wallet className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-bold text-base tracking-tight text-primary">
-            FinTracker
-          </span>
-        </div>
+        <BrandLogo size="sm" />
         <div className="w-9" />
       </header>
 
