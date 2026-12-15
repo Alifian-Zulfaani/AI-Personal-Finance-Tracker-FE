@@ -27,10 +27,10 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
   return (
     <div className="fixed inset-0 z-50">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in-0"
+        className="fixed inset-0 bg-[#1B1C1A]/40 backdrop-blur-[2px] animate-in fade-in-0"
         onClick={() => onOpenChange(false)}
       />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
+      <div className="fixed inset-0 flex items-end sm:items-center justify-center sm:p-4">
         {children}
       </div>
     </div>
@@ -46,7 +46,7 @@ export function DialogContent({
   return (
     <div
       className={cn(
-        "relative z-50 w-full max-w-lg rounded-xl border bg-card p-6 shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200",
+        "relative z-50 w-full max-w-[460px] rounded-t-3xl sm:rounded-2xl border border-border bg-card p-6 shadow-xl animate-in fade-in-0 duration-200 max-h-[90vh] overflow-y-auto",
         className
       )}
       onClick={(e) => e.stopPropagation()}

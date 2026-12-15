@@ -12,18 +12,18 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       <select
         ref={ref}
         className={cn(
-          "flex h-10 w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors appearance-none cursor-pointer",
+          "flex h-11 w-full rounded-xl border border-input bg-card px-3.5 py-2 text-sm text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 transition-colors appearance-none cursor-pointer",
           className
         )}
         {...props}
       >
         {placeholder && (
-          <option value="" disabled className="bg-background text-foreground">
+          <option value="" disabled className="bg-card text-muted-foreground">
             {placeholder}
           </option>
         )}
         {options.map((option) => (
-          <option key={option.value} value={option.value} className="bg-background text-foreground">
+          <option key={option.value} value={option.value} className="bg-card text-foreground">
             {option.label}
           </option>
         ))}

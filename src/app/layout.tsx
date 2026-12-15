@@ -14,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className="dark">
-      <body className="min-h-screen bg-background antialiased">
+    <html lang="id">
+      <body className="min-h-screen bg-[#F2EFE9] text-foreground antialiased selection:bg-primary/15 selection:text-primary">
         <AuthProvider>
           <ToastProvider>
             {children}

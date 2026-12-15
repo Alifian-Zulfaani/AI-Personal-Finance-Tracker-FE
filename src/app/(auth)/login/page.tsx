@@ -7,9 +7,8 @@ import { getApiErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { Wallet, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Wallet, ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -41,61 +40,69 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 relative">
-      {/* Background effects */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/3 w-72 h-72 bg-blue-500/10 rounded-full blur-[100px]" />
-        <div className="absolute bottom-1/4 right-1/3 w-72 h-72 bg-cyan-500/10 rounded-full blur-[100px]" />
-      </div>
-
-      <div className="w-full max-w-md relative z-10 animate-fade-in">
-        {/* Logo */}
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <div className="h-10 w-10 rounded-lg gradient-primary flex items-center justify-center">
-            <Wallet className="h-6 w-6 text-white" />
+    <div className="app-shell flex flex-col">
+      {/* Top Bar */}
+      <header className="px-4 h-14 flex items-center justify-between">
+        <Link
+          href="/"
+          aria-label="Kembali ke beranda"
+          className="h-9 w-9 rounded-xl flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
+            <Wallet className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="font-bold text-xl">FinTracker</span>
+          <span className="font-bold text-base tracking-tight text-primary">
+            FinTracker
+          </span>
         </div>
+        <div className="w-9" />
+      </header>
 
-        <Card className="glass-card">
-          <CardHeader className="text-center">
-            <CardTitle className="text-xl">Selamat Datang Kembali</CardTitle>
-            <CardDescription>Masuk ke akun Anda untuk melanjutkan</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {/* Content */}
+      <main className="flex-1 px-5 pt-10 pb-8 flex flex-col justify-between">
+        <div className="space-y-6">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
+              Selamat Datang Kembali
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Masuk untuk melihat ringkasan keuangan Anda
+            </p>
+          </div>
+
+          <div className="editorial-card p-5">
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
-                    required
-                  />
-                </div>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="nama@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Kata Sandi</Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
+                    placeholder="Masukkan kata sandi"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-10"
+                    className="pr-10"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
                   >
                     {showPassword ? (
@@ -107,20 +114,20 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full" size="lg" isLoading={isLoading}>
+              <Button type="submit" className="w-full mt-2" size="lg" isLoading={isLoading}>
                 Masuk
               </Button>
             </form>
+          </div>
+        </div>
 
-            <p className="text-center text-sm text-muted-foreground mt-6">
-              Belum punya akun?{" "}
-              <Link href="/register" className="text-primary hover:underline font-medium">
-                Daftar sekarang
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+        <p className="text-center text-sm text-muted-foreground pt-8">
+          Belum punya akun?{" "}
+          <Link href="/register" className="text-primary hover:underline font-semibold">
+            Daftar sekarang
+          </Link>
+        </p>
+      </main>
     </div>
   );
 }

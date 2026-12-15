@@ -35,32 +35,32 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   };
 
   const icons = {
-    success: <CheckCircle className="h-5 w-5 text-emerald-400" />,
-    error: <AlertCircle className="h-5 w-5 text-red-400" />,
-    info: <Info className="h-5 w-5 text-blue-400" />,
+    success: <CheckCircle className="h-5 w-5 text-[#134E4A] shrink-0" />,
+    error: <AlertCircle className="h-5 w-5 text-[#C2410C] shrink-0" />,
+    info: <Info className="h-5 w-5 text-[#0F766E] shrink-0" />,
   };
 
   const bgColors = {
-    success: "border-emerald-500/30 bg-emerald-950/50",
-    error: "border-red-500/30 bg-red-950/50",
-    info: "border-blue-500/30 bg-blue-950/50",
+    success: "border-[#134E4A]/25 bg-[#FFFFFF] text-[#1B1C1A]",
+    error: "border-[#C2410C]/30 bg-[#FFF8F5] text-[#1B1C1A]",
+    info: "border-[#E6E2DA] bg-[#FFFFFF] text-[#1B1C1A]",
   };
 
   return (
     <ToastContext.Provider value={{ toast: addToast }}>
       {children}
-      <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2">
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-[428px] pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}
             className={cn(
-              "flex items-center gap-3 rounded-lg border px-4 py-3 shadow-lg backdrop-blur-sm animate-in slide-in-from-right-5 fade-in-0 duration-300 min-w-[320px] max-w-[420px]",
+              "pointer-events-auto flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-md animate-in fade-in-0 duration-200",
               bgColors[t.variant]
             )}
           >
             {icons[t.variant]}
-            <p className="text-sm flex-1">{t.message}</p>
-            <button onClick={() => removeToast(t.id)} className="opacity-60 hover:opacity-100 transition-opacity">
+            <p className="text-sm font-medium flex-1">{t.message}</p>
+            <button onClick={() => removeToast(t.id)} className="opacity-50 hover:opacity-100 transition-opacity">
               <X className="h-4 w-4" />
             </button>
           </div>

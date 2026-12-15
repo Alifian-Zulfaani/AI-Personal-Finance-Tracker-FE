@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,28 +6,28 @@
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 96%;
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 96%;
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 6%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 217 33% 14%;
-    --muted-foreground: 215 20% 55%;
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 96%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 217 91% 60%;
-    --radius: 0.75rem;
-    --chart-income: 142 71% 45%;
-    --chart-expense: 0 84% 60%;
+    --background: 36 33% 97%;
+    --foreground: 90 4% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 90 4% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 90 4% 11%;
+    --primary: 175 61% 19%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 25% 93%;
+    --secondary-foreground: 90 4% 11%;
+    --muted: 40 20% 92%;
+    --muted-foreground: 160 3% 37%;
+    --accent: 168 33% 94%;
+    --accent-foreground: 175 61% 19%;
+    --destructive: 17 88% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 19% 88%;
+    --input: 40 19% 88%;
+    --ring: 175 61% 19%;
+    --radius: 0.875rem;
+    --chart-income: 175 61% 19%;
+    --chart-expense: 17 88% 40%;
   }
 }
 
@@ -37,53 +37,50 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', sans-serif;
+    @apply bg-[#F2EFE9] text-foreground antialiased;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
-  /* Custom scrollbar */
+  /* Custom subtle warm scrollbar */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
   }
 
   ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
+    background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted));
-    border-radius: 3px;
+    background: #d8d3c8;
+    border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground));
+    background: #b9b2a4;
   }
 }
 
 @layer utilities {
-  .glass {
-    @apply bg-white/5 backdrop-blur-xl border border-white/10;
+  .editorial-card {
+    @apply bg-card border border-border rounded-2xl;
   }
 
-  .glass-card {
-    @apply bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-xl;
+  .app-shell {
+    @apply mx-auto w-full max-w-[460px] min-h-screen bg-background sm:border-x sm:border-border relative;
   }
 
-  .gradient-primary {
-    @apply bg-gradient-to-r from-blue-500 to-cyan-400;
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
-  .gradient-income {
-    @apply bg-gradient-to-r from-emerald-500 to-green-400;
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
-  .gradient-expense {
-    @apply bg-gradient-to-r from-rose-500 to-red-400;
-  }
-
-  .gradient-text {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300;
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
   .animate-delay-100 {

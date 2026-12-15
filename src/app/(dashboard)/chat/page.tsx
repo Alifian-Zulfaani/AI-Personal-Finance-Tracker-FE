@@ -4,7 +4,6 @@ import { Fragment, useState, useRef, useEffect, useCallback } from "react";
 import { aiService } from "@/services";
 import { getApiErrorMessage } from "@/services/api";
 import { ChatSession, ChatMessage } from "@/types";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,11 +12,9 @@ import {
   Send,
   Plus,
   MessageSquare,
-  Bot,
-  User,
   Sparkles,
   Loader2,
-  PanelLeft,
+  History,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,6 +44,13 @@ function renderFormattedContent(content: string) {
   });
 }
 
+const QUICK_PROMPTS = [
+  "Analisis bulan ini",
+  "Sisa saldo saya",
+  "Tips hemat",
+  "Kategori terbesar",
+];
+
 export default function ChatPage() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSession, setActiveSession] = useState<string | null>(null);
@@ -55,7 +59,7 @@ export default function ChatPage() {
   const [isSending, setIsSending] = useState(false);
   const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
-  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -78,17 +82,13 @@ export default function ChatPage() {
   }, [loadSessions]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  }, [messages]);
 
   const loadMessages = async (sessionId: string) => {
     setIsLoadingMessages(true);
     setActiveSession(sessionId);
-    setShowMobileSidebar(false);
+    setShowHistoryDrawer(false);
     try {
       const res = await aiService.getChatMessages(sessionId);
       if (res.data.data) {
@@ -104,35 +104,36 @@ export default function ChatPage() {
   const startNewChat = () => {
     setActiveSession(null);
     setMessages([]);
-    setShowMobileSidebar(false);
+    setShowHistoryDrawer(false);
     inputRef.current?.focus();
   };
 
-  const handleSend = async () => {
-    if (!inputMessage.trim() || isSending) return;
+  const handleSend = async (overrideMessage?: string) => {
+    const text = (overrideMessage ?? inputMessage).trim();
+    if (!text || isSending) return;
 
-    const userMsg = inputMessage.trim();
-    setInputMessage("");
+    if (!overrideMessage) {
+      setInputMessage("");
+    }
     setIsSending(true);
 
-    // Optimistic UI: add user message immediately
     const tempUserMsg: ChatMessage = {
       id: `temp-${Date.now()}`,
       sessionId: activeSession || "",
       role: "USER",
-      content: userMsg,
+      content: text,
       createdAt: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, tempUserMsg]);
 
     try {
-      const res = await aiService.chat(userMsg, activeSession || undefined);
+      const res = await aiService.chat(text, activeSession || undefined);
       if (res.data.data) {
         const { sessionId, message } = res.data.data;
 
         if (!activeSession) {
           setActiveSession(sessionId);
-          loadSessions(); // refresh session list
+          loadSessions();
         }
 
         const aiMsg: ChatMessage = {
@@ -146,7 +147,6 @@ export default function ChatPage() {
       }
     } catch (error: unknown) {
       toast(getApiErrorMessage(error, "Gagal mengirim pesan. Coba lagi."), "error");
-      // Remove optimistic message on error
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
     } finally {
       setIsSending(false);
@@ -161,211 +161,206 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] flex gap-4 animate-fade-in relative">
-      {/* Mobile Session Overlay */}
-      {showMobileSidebar && (
-        <div
-          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setShowMobileSidebar(false)}
-        />
-      )}
+    <div className="flex flex-col h-[calc(100dvh-7.5rem)] relative">
+      {/* Top Bar */}
+      <header className="flex items-center justify-between pb-3 border-b border-border shrink-0">
+        <button
+          type="button"
+          onClick={() => setShowHistoryDrawer(true)}
+          aria-label="Riwayat percakapan"
+          className="h-9 w-9 rounded-xl border border-border bg-card flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
+        >
+          <History className="h-4 w-4" />
+        </button>
 
-      {/* Session Sidebar */}
-      <Card
-        className={cn(
-          "glass-card flex-shrink-0 flex flex-col overflow-hidden transition-all duration-300 w-72",
-          showMobileSidebar
-            ? "fixed inset-y-4 left-4 z-40 flex bg-card/95 lg:static lg:z-auto"
-            : "hidden lg:flex"
-        )}
-      >
-        <div className="p-4 border-b border-white/[0.06] flex items-center gap-2">
-          <Button onClick={startNewChat} className="flex-1" variant="outline" size="sm">
-            <Plus className="h-4 w-4 mr-2" /> Percakapan Baru
-          </Button>
-          <button
-            onClick={() => setShowMobileSidebar(false)}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-white/[0.06] text-muted-foreground"
-            aria-label="Tutup riwayat"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        <div className="flex flex-col items-center">
+          <div className="flex items-center gap-1.5">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <h1 className="text-sm font-bold text-foreground">FinAI Assistant</h1>
+          </div>
+          <span className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#6FFBBF]" />
+            Berdasarkan data keuangan Anda
+          </span>
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
-          {isLoadingSessions ? (
-            <div className="space-y-2 p-2">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 rounded-lg" />
-              ))}
-            </div>
-          ) : sessions.length > 0 ? (
-            <div className="space-y-1">
-              {sessions.map((session) => (
-                <button
-                  key={session.id}
-                  onClick={() => loadMessages(session.id)}
+
+        <button
+          type="button"
+          onClick={startNewChat}
+          aria-label="Percakapan baru"
+          className="h-9 w-9 rounded-xl border border-border bg-card flex items-center justify-center text-foreground hover:bg-secondary transition-colors"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </header>
+
+      {/* Messages Area */}
+      <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
+        {isLoadingMessages ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-16 rounded-2xl" />
+            ))}
+          </div>
+        ) : messages.length > 0 ? (
+          <>
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={cn(
+                  "flex gap-2.5",
+                  msg.role === "USER" ? "justify-end" : "justify-start"
+                )}
+              >
+                {msg.role === "ASSISTANT" && (
+                  <div className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 mt-1">
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </div>
+                )}
+                <div
                   className={cn(
-                    "w-full text-left px-3 py-2.5 rounded-lg text-sm transition-all duration-200 group",
-                    activeSession === session.id
-                      ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+                    "max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed",
+                    msg.role === "USER"
+                      ? "bg-primary text-primary-foreground rounded-br-sm"
+                      : "bg-card border border-border text-foreground rounded-bl-sm"
                   )}
                 >
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4 flex-shrink-0" />
-                    <span className="truncate">{session.title}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-40" />
-              <p className="text-xs">Belum ada percakapan</p>
-            </div>
-          )}
-        </div>
-      </Card>
+                  <div>{renderFormattedContent(msg.content)}</div>
+                </div>
+              </div>
+            ))}
 
-      {/* Chat Area */}
-      <Card className="glass-card flex-1 flex flex-col overflow-hidden">
-        {/* Chat Header */}
-        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
-          <button
-            onClick={() => setShowMobileSidebar(!showMobileSidebar)}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
-            aria-label="Buka riwayat percakapan"
-          >
-            <PanelLeft className="h-4 w-4" />
-          </button>
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-r from-violet-500 to-purple-400 flex items-center justify-center">
-            <Bot className="h-4 w-4 text-white" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold">FinAI Assistant</h2>
-            <p className="text-xs text-muted-foreground">
-              Asisten keuangan pribadi Anda
+            {isSending && (
+              <div className="flex gap-2.5 justify-start">
+                <div className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  <Sparkles className="h-3.5 w-3.5" />
+                </div>
+                <div className="bg-card border border-border rounded-2xl rounded-bl-sm px-4 py-3">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center px-4">
+            <div className="h-12 w-12 rounded-2xl bg-[#EAF4F2] text-primary flex items-center justify-center mb-3">
+              <Sparkles className="h-6 w-6" />
+            </div>
+            <h2 className="text-base font-bold text-foreground">
+              Halo! Saya FinAI
+            </h2>
+            <p className="text-xs text-muted-foreground max-w-xs mt-1 leading-relaxed">
+              Tanyakan kondisi pemasukan, pengeluaran, atau tips hemat berdasarkan transaksi Anda.
             </p>
           </div>
-          <div className="ml-auto lg:hidden">
-            <Button onClick={startNewChat} variant="ghost" size="sm">
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        )}
+      </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          {isLoadingMessages ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-16 rounded-xl" />
-              ))}
-            </div>
-          ) : messages.length > 0 ? (
-            <>
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={cn(
-                    "flex gap-3 animate-fade-in",
-                    msg.role === "USER" ? "justify-end" : "justify-start"
-                  )}
-                >
-                  {msg.role === "ASSISTANT" && (
-                    <div className="h-8 w-8 rounded-lg bg-gradient-to-r from-violet-500 to-purple-400 flex items-center justify-center flex-shrink-0 mt-1">
-                      <Bot className="h-4 w-4 text-white" />
-                    </div>
-                  )}
-                  <div
-                    className={cn(
-                      "max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
-                      msg.role === "USER"
-                        ? "bg-primary text-primary-foreground rounded-br-md"
-                        : "bg-white/[0.05] border border-white/[0.06] rounded-bl-md"
-                    )}
-                  >
-                    <div>{renderFormattedContent(msg.content)}</div>
-                  </div>
-                  {msg.role === "USER" && (
-                    <div className="h-8 w-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0 mt-1">
-                      <User className="h-4 w-4 text-primary" />
-                    </div>
-                  )}
-                </div>
-              ))}
-              {isSending && (
-                <div className="flex gap-3 justify-start animate-fade-in">
-                  <div className="h-8 w-8 rounded-lg bg-gradient-to-r from-violet-500 to-purple-400 flex items-center justify-center flex-shrink-0">
-                    <Bot className="h-4 w-4 text-white" />
-                  </div>
-                  <div className="bg-white/[0.05] border border-white/[0.06] rounded-2xl rounded-bl-md px-4 py-3">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </>
-          ) : (
-            <div className="h-full flex flex-col items-center justify-center text-center">
-              <div className="h-16 w-16 rounded-2xl bg-gradient-to-r from-violet-500/20 to-purple-400/20 flex items-center justify-center mb-4">
-                <Sparkles className="h-8 w-8 text-violet-400" />
-              </div>
-              <h3 className="font-semibold mb-2">Halo! Saya FinAI 👋</h3>
-              <p className="text-sm text-muted-foreground max-w-sm mb-8">
-                Saya asisten keuangan pribadi Anda. Tanyakan apa saja tentang
-                keuangan Anda dan saya siap membantu!
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-md">
-                {[
-                  "Analisis pengeluaran saya bulan ini",
-                  "Berapa sisa saldo saya?",
-                  "Tips menghemat pengeluaran",
-                  "Kategori terbesar pengeluaran saya",
-                ].map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    onClick={() => {
-                      setInputMessage(suggestion);
-                      inputRef.current?.focus();
-                    }}
-                    className="text-left text-sm px-4 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] transition-colors text-muted-foreground hover:text-foreground"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Input */}
-        <div className="px-6 py-4 border-t border-white/[0.06]">
-          <div className="flex items-center gap-3">
-            <Input
-              ref={inputRef}
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ketik pesan Anda..."
+      {/* Quick Prompts + Input Dock */}
+      <div className="pt-2 space-y-2.5 shrink-0 border-t border-border bg-background">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {QUICK_PROMPTS.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
               disabled={isSending}
-              className="flex-1"
-              id="chat-input"
-            />
-            <Button
-              onClick={handleSend}
-              disabled={!inputMessage.trim() || isSending}
-              size="icon"
-              id="send-message-btn"
+              onClick={() => handleSend(prompt)}
+              className="shrink-0 px-3 py-1.5 rounded-full bg-card border border-border text-xs font-medium text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
             >
-              <Send className="h-4 w-4" />
-            </Button>
-          </div>
-          <p className="text-[10px] text-muted-foreground mt-2 text-center">
-            FinAI dapat memberikan saran umum. Konsultasi ke ahli keuangan untuk keputusan besar.
-          </p>
+              {prompt}
+            </button>
+          ))}
         </div>
-      </Card>
+
+        <div className="flex items-center gap-2">
+          <Input
+            ref={inputRef}
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Tanya FinAI tentang keuanganmu..."
+            disabled={isSending}
+            className="flex-1 rounded-full bg-card"
+            id="chat-input"
+          />
+          <Button
+            onClick={() => handleSend()}
+            disabled={!inputMessage.trim() || isSending}
+            size="icon"
+            className="rounded-full shrink-0"
+            id="send-message-btn"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* History Drawer */}
+      {showHistoryDrawer && (
+        <div className="fixed inset-0 z-50 flex justify-center">
+          <div
+            className="fixed inset-0 bg-[#1B1C1A]/40 backdrop-blur-[2px]"
+            onClick={() => setShowHistoryDrawer(false)}
+          />
+          <div className="relative z-50 w-full max-w-[460px] h-full pointer-events-none flex">
+            <aside className="pointer-events-auto w-72 h-full bg-card border-r border-border flex flex-col shadow-xl">
+              <div className="p-4 border-b border-border flex items-center justify-between">
+                <h2 className="text-sm font-bold text-foreground">
+                  Riwayat Percakapan
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryDrawer(false)}
+                  className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="p-3 border-b border-border">
+                <Button
+                  onClick={startNewChat}
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                >
+                  <Plus className="h-4 w-4 mr-1.5" /> Percakapan Baru
+                </Button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {isLoadingSessions ? (
+                  <div className="space-y-2 p-2">
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} className="h-11 rounded-xl" />
+                    ))}
+                  </div>
+                ) : sessions.length > 0 ? (
+                  sessions.map((session) => (
+                    <button
+                      key={session.id}
+                      type="button"
+                      onClick={() => loadMessages(session.id)}
+                      className={cn(
+                        "w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-2",
+                        activeSession === session.id
+                          ? "bg-accent text-primary font-semibold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                      )}
+                    >
+                      <MessageSquare className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{session.title}</span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="py-10 text-center text-xs text-muted-foreground">
+                    Belum ada percakapan
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

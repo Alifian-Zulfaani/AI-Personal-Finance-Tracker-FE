@@ -1,10 +1,10 @@
 "use client";
 
-import { Sidebar } from "./Sidebar";
+import { BottomNav } from "./BottomNav";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { Wallet } from "lucide-react";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -16,19 +16,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, isLoading, router]);
 
-
-
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 rounded-lg gradient-primary flex items-center justify-center animate-pulse">
-            <svg className="h-6 w-6 text-white animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
+      <div className="app-shell flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-11 w-11 rounded-2xl bg-primary flex items-center justify-center animate-pulse">
+            <Wallet className="h-5 w-5 text-primary-foreground" />
           </div>
-          <p className="text-sm text-muted-foreground">Memuat...</p>
+          <p className="text-sm font-medium text-muted-foreground">Memuat FinTracker...</p>
         </div>
       </div>
     );
@@ -37,16 +32,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   if (!isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen">
-      <Sidebar />
-      <main
-        className={cn(
-          "transition-all duration-300 min-h-screen",
-          "lg:ml-64 p-4 lg:p-8 pt-16 lg:pt-8"
-        )}
-      >
+    <div className="app-shell flex flex-col">
+      <main className="flex-1 px-4 pt-5 pb-24">
         {children}
       </main>
+      <BottomNav />
     </div>
   );
 }

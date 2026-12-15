@@ -2,125 +2,177 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Wallet, ArrowRight, BarChart3, Bot, Shield, Sparkles } from "lucide-react";
+import {
+  Wallet,
+  ArrowRight,
+  ArrowDown,
+  ArrowUp,
+  Zap,
+  BarChart3,
+  Sparkles,
+  PiggyBank,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
 
+  const features = [
+    {
+      icon: Zap,
+      title: "Pencatatan Cepat",
+      desc: "Simpan transaksi harian dalam hitungan detik dengan kategorisasi otomatis AI.",
+      iconBg: "bg-[#EAF4F2] text-[#134E4A]",
+    },
+    {
+      icon: BarChart3,
+      title: "Ringkasan Bulanan",
+      desc: "Lihat pos pengeluaran terbesar agar arus kas tetap terkendali setiap bulan.",
+      iconBg: "bg-[#FFF1EB] text-[#C2410C]",
+    },
+    {
+      icon: Sparkles,
+      title: "Asisten FinAI",
+      desc: "Tanya kondisi keuanganmu dan dapatkan saran hemat berbahasa Indonesia.",
+      iconBg: "bg-[#EAF4F2] text-[#0F766E]",
+    },
+  ];
+
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Background effects */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[128px]" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[128px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[200px]" />
-      </div>
-
-      {/* Navigation */}
-      <nav className="relative z-10 flex items-center justify-between px-6 lg:px-12 py-4 border-b border-white/[0.06]">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-lg gradient-primary flex items-center justify-center">
-            <Wallet className="h-5 w-5 text-white" />
+    <div className="app-shell flex flex-col">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border px-5 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center">
+            <Wallet className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="font-bold text-lg">FinTracker</span>
+          <span className="font-bold text-base tracking-tight">FinTracker</span>
         </div>
-        <div className="flex items-center gap-3">
-          {isAuthenticated ? (
-            <Link href="/dashboard">
-              <Button>
-                Dashboard <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-          ) : (
-            <>
-              <Link href="/login">
-                <Button variant="ghost">Masuk</Button>
-              </Link>
-              <Link href="/register">
-                <Button>
-                  Daftar <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-            </>
-          )}
-        </div>
-      </nav>
+        <Link href={isAuthenticated ? "/dashboard" : "/login"}>
+          <Button variant="ghost" size="sm" className="text-primary font-semibold px-3">
+            {isAuthenticated ? "Dashboard" : "Masuk"}
+          </Button>
+        </Link>
+      </header>
 
-      {/* Hero Section */}
-      <div className="relative z-10 max-w-5xl mx-auto px-6 pt-20 pb-32 text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm mb-8 animate-fade-in">
-          <Sparkles className="h-4 w-4" />
-          <span>Didukung oleh Google Gemini AI</span>
-        </div>
+      {/* Main Content */}
+      <main className="flex-1 px-5 pt-6 pb-36 space-y-7">
+        {/* Hero */}
+        <section className="space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent border border-primary/15 text-primary text-xs font-semibold">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            <span>Keuangan Pribadi Indonesia</span>
+          </div>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6 animate-fade-in animate-delay-100">
-          Kelola Keuangan Anda{" "}
-          <span className="gradient-text">Lebih Cerdas</span>{" "}
-          dengan AI
-        </h1>
+          <h1 className="text-[32px] leading-[1.15] font-extrabold tracking-tight text-foreground">
+            Kelola Uangmu Lebih Tenang
+          </h1>
 
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 animate-fade-in animate-delay-200">
-          Pantau pemasukan & pengeluaran, dapatkan kategorisasi otomatis, dan
-          terima saran keuangan personal dari asisten AI berbahasa Indonesia.
-        </p>
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
+            Catat pemasukan dan pengeluaran harian dalam hitungan detik. Pantau
+            arus kas bulanan tanpa ribet, langsung dari genggamanmu.
+          </p>
+        </section>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in animate-delay-300">
-          <Link href={isAuthenticated ? "/dashboard" : "/register"}>
-            <Button size="lg" className="text-base px-8">
-              Mulai Gratis <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button variant="outline" size="lg" className="text-base px-8">
-              Sudah Punya Akun
-            </Button>
-          </Link>
-        </div>
+        {/* Tactile Preview Card */}
+        <section className="editorial-card p-4 space-y-3.5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Total Saldo Aktif
+              </p>
+              <p className="text-2xl font-extrabold tracking-tight tabular-nums mt-0.5">
+                Rp12.450.000
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center text-primary">
+              <PiggyBank className="h-5 w-5" />
+            </div>
+          </div>
 
-        {/* Feature Cards */}
-        <div className="grid md:grid-cols-3 gap-6 mt-24 text-left">
-          {[
-            {
-              icon: BarChart3,
-              title: "Analisis Real-time",
-              desc: "Dashboard interaktif dengan grafik pengeluaran bulanan dan breakdown per kategori.",
-              gradient: "from-blue-500 to-cyan-400",
-            },
-            {
-              icon: Bot,
-              title: "Asisten AI Cerdas",
-              desc: "Tanya apa saja tentang keuangan Anda. AI kami memahami konteks Indonesia.",
-              gradient: "from-violet-500 to-purple-400",
-            },
-            {
-              icon: Shield,
-              title: "Aman & Privat",
-              desc: "Data terenkripsi dan tersimpan aman. Privasi keuangan Anda adalah prioritas kami.",
-              gradient: "from-emerald-500 to-green-400",
-            },
-          ].map((feature, i) => {
-            const delayClasses = ["animate-delay-200", "animate-delay-300", "animate-delay-400"];
-            return (
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl bg-[#EAF4F2] px-3 py-2.5 flex items-center gap-2.5">
+              <div className="h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                <ArrowDown className="h-3.5 w-3.5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Pemasukan
+                </p>
+                <p className="text-xs font-bold text-primary tabular-nums truncate">
+                  Rp15.200.000
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#FFF1EB] px-3 py-2.5 flex items-center gap-2.5">
+              <div className="h-7 w-7 rounded-full bg-[#C2410C] text-white flex items-center justify-center shrink-0">
+                <ArrowUp className="h-3.5 w-3.5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Pengeluaran
+                </p>
+                <p className="text-xs font-bold text-[#C2410C] tabular-nums truncate">
+                  Rp2.750.000
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Feature Rows */}
+        <section className="space-y-3">
+          <p className="text-[11px] font-bold tracking-[0.08em] uppercase text-muted-foreground">
+            Dirancang Untuk Kebiasaan Baik
+          </p>
+          <div className="space-y-2.5">
+            {features.map((feature) => (
               <div
                 key={feature.title}
-                className={`glass-card p-6 hover:border-white/[0.12] transition-all duration-300 hover:translate-y-[-2px] animate-fade-in ${delayClasses[i] || ""}`}
+                className="editorial-card p-3.5 flex items-start gap-3.5"
               >
-                <div className={`h-11 w-11 rounded-lg bg-gradient-to-r ${feature.gradient} flex items-center justify-center mb-4`}>
-                  <feature.icon className="h-5 w-5 text-white" />
+                <div
+                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${feature.iconBg}`}
+                >
+                  <feature.icon className="h-5 w-5" />
                 </div>
-                <h3 className="font-semibold mb-2">{feature.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-foreground">
+                    {feature.title}
+                  </h2>
+                  <p className="text-xs leading-relaxed text-muted-foreground mt-0.5">
+                    {feature.desc}
+                  </p>
+                </div>
               </div>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+          </div>
+        </section>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/[0.06] py-6 text-center text-sm text-muted-foreground">
-        <p>© 2026 FinTracker. Dibuat dengan ❤️ di Indonesia.</p>
-      </footer>
+        {/* Footer */}
+        <footer className="pt-2 text-center text-xs text-muted-foreground">
+          © 2026 FinTracker Indonesia
+        </footer>
+      </main>
+
+      {/* Sticky Bottom CTA Dock */}
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[460px] bg-card/95 backdrop-blur-md border-t border-border px-5 py-3.5 space-y-2">
+        <Link href={isAuthenticated ? "/dashboard" : "/register"} className="block">
+          <Button size="lg" className="w-full">
+            {isAuthenticated ? "Buka Dashboard" : "Mulai Gratis"}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+        </Link>
+        {!isAuthenticated && (
+          <Link
+            href="/login"
+            className="block text-center text-xs font-semibold text-foreground hover:text-primary py-1"
+          >
+            Sudah Punya Akun? Masuk
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

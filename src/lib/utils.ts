@@ -40,6 +40,37 @@ export function formatDateInput(date: string | Date): string {
   return `${year}-${month}-${day}`;
 }
 
+export function formatTime(date: string | Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .format(new Date(date))
+    .replace(".", ":");
+}
+
+export function formatGroupDateLabel(date: string | Date): string {
+  const target = new Date(date);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+  const diffDays = Math.round((startOfToday.getTime() - startOfTarget.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return "HARI INI";
+  if (diffDays === 1) return "KEMARIN";
+  return formatDateShort(target).toUpperCase();
+}
+
+export function formatHeaderDate(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 export function getGreeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return "Selamat Pagi";

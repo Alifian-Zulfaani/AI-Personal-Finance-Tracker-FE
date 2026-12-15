@@ -1,45 +1,34 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { transactionService } from "@/services";
 import { getApiErrorMessage } from "@/services/api";
 import { TransactionSummary, Transaction } from "@/types";
-import { formatRupiah, getGreeting, formatDateShort } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  formatRupiah,
+  getGreeting,
+  formatDateShort,
+  formatHeaderDate,
+} from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { CategoryIcon } from "@/components/transactions/CategoryIcon";
 import {
-  TrendingUp,
-  TrendingDown,
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
   Wallet,
-  ArrowUpRight,
-  ArrowDownRight,
-  Activity,
 } from "lucide-react";
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
-  YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from "recharts";
-
-const COLORS = [
-  "#3b82f6",
-  "#8b5cf6",
-  "#06b6d4",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#ec4899",
-  "#6366f1",
-];
 
 interface TooltipPayloadEntry {
   name?: string;
@@ -59,6 +48,7 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState<TransactionSummary | null>(null);
   const [recentTx, setRecentTx] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hideBalance, setHideBalance] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
     try {
@@ -78,22 +68,45 @@ export default function DashboardPage() {
 
   useEffect(() => {
     loadDashboardData();
+    const onUpdated = () => loadDashboardData();
+    window.addEventListener("transactions:updated", onUpdated);
+    return () => window.removeEventListener("transactions:updated", onUpdated);
   }, [loadDashboardData]);
 
-  const categoryData = summary
-    ? Object.entries(summary.categoryBreakdown).map(([name, value]) => ({
-        name,
-        value,
-      }))
+  const categoryEntries = summary
+    ? Object.entries(summary.categoryBreakdown).sort((a, b) => b[1] - a[1])
     : [];
+  const totalCategoryExpense = categoryEntries.reduce((acc, [, val]) => acc + val, 0);
+
+  const topCategories = categoryEntries.slice(0, 3).map(([name, value]) => ({
+    name,
+    value,
+    percent: totalCategoryExpense > 0 ? Math.round((value / totalCategoryExpense) * 100) : 0,
+  }));
+
+  const trendRangeLabel =
+    summary && summary.monthlyTrend.length >= 2
+      ? `${summary.monthlyTrend[0].month} – ${summary.monthlyTrend[summary.monthlyTrend.length - 1].month}`
+      : "";
+
+  const initials = (user?.name || "U")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
   const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
     if (active && payload && payload.length) {
       return (
-        <div className="glass-card p-3 text-sm">
-          <p className="font-medium mb-1">{label}</p>
+        <div className="bg-card border border-border rounded-xl px-3 py-2 text-xs shadow-sm">
+          <p className="font-bold text-foreground mb-1">{label}</p>
           {payload.map((entry, index) => (
-            <p key={index} style={{ color: entry.color }}>
+            <p
+              key={index}
+              className="tabular-nums font-medium"
+              style={{ color: entry.color }}
+            >
               {entry.name === "income" ? "Pemasukan" : "Pengeluaran"}:{" "}
               {formatRupiah(Number(entry.value ?? 0))}
             </p>
@@ -106,268 +119,233 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div>
-          <Skeleton className="h-8 w-64 mb-2" />
-          <Skeleton className="h-5 w-96" />
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-6 w-48" />
+          </div>
+          <Skeleton className="h-10 w-10 rounded-full" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 rounded-xl" />
-          ))}
+        <Skeleton className="h-36 rounded-2xl" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Skeleton className="h-80 rounded-xl lg:col-span-2" />
-          <Skeleton className="h-80 rounded-xl" />
-        </div>
+        <Skeleton className="h-56 rounded-2xl" />
+        <Skeleton className="h-48 rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="animate-fade-in">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {getGreeting()}, {user?.name?.split(" ")[0]}!
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Berikut ringkasan keuangan Anda bulan ini.
+      <header className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground capitalize">
+            {formatHeaderDate()}
+          </p>
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground mt-0.5">
+            {getGreeting()}, {user?.name?.split(" ")[0]}
+          </h1>
+        </div>
+        <Link
+          href="/account"
+          aria-label="Buka profil akun"
+          className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold shrink-0 hover:opacity-90 transition-opacity"
+        >
+          {initials}
+        </Link>
+      </header>
+
+      {/* Featured Balance Card */}
+      <section className="rounded-2xl bg-primary text-primary-foreground p-5 space-y-4 shadow-sm">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-white/80">Total Saldo</span>
+          <button
+            type="button"
+            onClick={() => setHideBalance((prev) => !prev)}
+            aria-label={hideBalance ? "Tampilkan saldo" : "Sembunyikan saldo"}
+            className="h-7 w-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+          >
+            {hideBalance ? (
+              <EyeOff className="h-3.5 w-3.5 text-white" />
+            ) : (
+              <Eye className="h-3.5 w-3.5 text-white" />
+            )}
+          </button>
+        </div>
+
+        <p className="text-3xl font-extrabold tracking-tight tabular-nums">
+          {hideBalance ? "Rp••••••••" : formatRupiah(summary?.balance || 0)}
         </p>
-      </div>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Balance */}
-        <Card className="glass-card hover:border-white/[0.12] transition-all duration-300 animate-fade-in animate-delay-100">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="h-10 w-10 rounded-lg bg-blue-500/15 flex items-center justify-center">
-                <Wallet className="h-5 w-5 text-blue-400" />
-              </div>
-              <Activity className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <p className="text-sm text-muted-foreground mb-1">Total Saldo</p>
-            <p className="text-2xl font-bold tracking-tight">
-              {formatRupiah(summary?.balance || 0)}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="flex items-center justify-between pt-2 border-t border-white/15 text-xs text-white/80">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <Wallet className="h-3.5 w-3.5" />
+            Dompet Utama
+          </span>
+          <span>{summary?.transactionCount ?? 0} transaksi bulan ini</span>
+        </div>
+      </section>
 
-        {/* Income */}
-        <Card className="glass-card hover:border-white/[0.12] transition-all duration-300 animate-fade-in animate-delay-200">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="h-10 w-10 rounded-lg bg-emerald-500/15 flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-emerald-400" />
-              </div>
-              <ArrowUpRight className="h-4 w-4 text-emerald-400" />
+      {/* Income & Expense Tiles */}
+      <section className="grid grid-cols-2 gap-3">
+        <div className="editorial-card p-3.5 space-y-2">
+          <div className="flex items-center gap-2">
+            <div className="h-7 w-7 rounded-full bg-[#EAF4F2] text-[#134E4A] flex items-center justify-center">
+              <ArrowDown className="h-3.5 w-3.5" />
             </div>
-            <p className="text-sm text-muted-foreground mb-1">Pemasukan</p>
-            <p className="text-2xl font-bold tracking-tight text-emerald-400">
-              {formatRupiah(summary?.totalIncome || 0)}
-            </p>
-          </CardContent>
-        </Card>
+            <span className="text-xs font-medium text-muted-foreground">
+              Pemasukan
+            </span>
+          </div>
+          <p className="text-base font-extrabold tracking-tight text-[#134E4A] tabular-nums truncate">
+            {hideBalance ? "Rp••••••" : `+${formatRupiah(summary?.totalIncome || 0)}`}
+          </p>
+        </div>
 
-        {/* Expense */}
-        <Card className="glass-card hover:border-white/[0.12] transition-all duration-300 animate-fade-in animate-delay-300">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="h-10 w-10 rounded-lg bg-red-500/15 flex items-center justify-center">
-                <TrendingDown className="h-5 w-5 text-red-400" />
-              </div>
-              <ArrowDownRight className="h-4 w-4 text-red-400" />
+        <div className="editorial-card p-3.5 space-y-2">
+          <div className="flex items-center gap-2">
+            <div className="h-7 w-7 rounded-full bg-[#FFF1EB] text-[#C2410C] flex items-center justify-center">
+              <ArrowUp className="h-3.5 w-3.5" />
             </div>
-            <p className="text-sm text-muted-foreground mb-1">Pengeluaran</p>
-            <p className="text-2xl font-bold tracking-tight text-red-400">
-              {formatRupiah(summary?.totalExpense || 0)}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+            <span className="text-xs font-medium text-muted-foreground">
+              Pengeluaran
+            </span>
+          </div>
+          <p className="text-base font-extrabold tracking-tight text-[#C2410C] tabular-nums truncate">
+            {hideBalance ? "Rp••••••" : `-${formatRupiah(summary?.totalExpense || 0)}`}
+          </p>
+        </div>
+      </section>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Area Chart */}
-        <Card className="glass-card lg:col-span-2 animate-fade-in animate-delay-300">
-          <CardHeader>
-            <CardTitle className="text-base">Grafik Keuangan 6 Bulan Terakhir</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-72">
-              {summary && summary.monthlyTrend.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={summary.monthlyTrend}>
-                    <defs>
-                      <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                    <XAxis
-                      dataKey="month"
-                      stroke="rgba(255,255,255,0.4)"
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis
-                      stroke="rgba(255,255,255,0.4)"
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(value) => `${(value / 1000000).toFixed(1)}jt`}
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Area
-                      type="monotone"
-                      dataKey="income"
-                      stroke="#10b981"
-                      fillOpacity={1}
-                      fill="url(#incomeGrad)"
-                      strokeWidth={2}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="expense"
-                      stroke="#ef4444"
-                      fillOpacity={1}
-                      fill="url(#expenseGrad)"
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center text-muted-foreground">
-                  <p className="text-sm">Belum ada data untuk ditampilkan</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      {/* 6-Month Financial Trend */}
+      <section className="editorial-card p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">
+              Tren Keuangan 6 Bulan
+            </h2>
+            {trendRangeLabel && (
+              <p className="text-xs text-muted-foreground mt-0.5">{trendRangeLabel}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-3 text-[11px] font-medium text-muted-foreground shrink-0 pt-0.5">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#134E4A]" />
+              Masuk
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#C2410C]" />
+              Keluar
+            </span>
+          </div>
+        </div>
 
-        {/* Pie Chart */}
-        <Card className="glass-card animate-fade-in animate-delay-400">
-          <CardHeader>
-            <CardTitle className="text-base">Kategori Pengeluaran</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-52">
-              {categoryData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={80}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {categoryData.map((_, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) => formatRupiah(Number(value))}
-                      contentStyle={{
-                        background: "rgba(15,23,42,0.9)",
-                        border: "1px solid rgba(255,255,255,0.1)",
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center text-muted-foreground">
-                  <p className="text-sm">Belum ada data</p>
-                </div>
-              )}
-            </div>
-            {/* Legend */}
-            <div className="space-y-2 mt-2">
-              {categoryData.slice(0, 4).map((item, index) => (
-                <div key={item.name} className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                    />
-                    <span className="text-muted-foreground truncate max-w-[120px]">
-                      {item.name}
-                    </span>
-                  </div>
-                  <span className="font-medium">{formatRupiah(item.value)}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Transactions */}
-      <Card className="glass-card animate-fade-in animate-delay-400">
-        <CardHeader>
-          <CardTitle className="text-base">Transaksi Terbaru</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {recentTx.length > 0 ? (
-            <div className="space-y-3">
-              {recentTx.map((tx) => (
-                <div
-                  key={tx.id}
-                  className="flex items-center justify-between p-3 rounded-lg hover:bg-white/[0.02] transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`h-9 w-9 rounded-lg flex items-center justify-center ${
-                        tx.type === "INCOME"
-                          ? "bg-emerald-500/15"
-                          : "bg-red-500/15"
-                      }`}
-                    >
-                      {tx.type === "INCOME" ? (
-                        <ArrowUpRight className="h-4 w-4 text-emerald-400" />
-                      ) : (
-                        <ArrowDownRight className="h-4 w-4 text-red-400" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">{tx.description}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {tx.category} · {formatDateShort(tx.date)}
-                      </p>
-                    </div>
-                  </div>
-                  <p
-                    className={`text-sm font-semibold ${
-                      tx.type === "INCOME" ? "text-emerald-400" : "text-red-400"
-                    }`}
-                  >
-                    {tx.type === "INCOME" ? "+" : "-"}
-                    {formatRupiah(tx.amount)}
-                  </p>
-                </div>
-              ))}
-            </div>
+        <div className="h-36">
+          {summary && summary.monthlyTrend.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={summary.monthlyTrend}
+                barGap={3}
+                margin={{ top: 4, right: 0, left: 0, bottom: 0 }}
+              >
+                <XAxis
+                  dataKey="month"
+                  stroke="#5C6260"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  content={<CustomTooltip />}
+                  cursor={{ fill: "#F2EFE9", radius: 8 }}
+                />
+                <Bar
+                  dataKey="income"
+                  fill="#134E4A"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={14}
+                />
+                <Bar
+                  dataKey="expense"
+                  fill="#C2410C"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={14}
+                />
+              </BarChart>
+            </ResponsiveContainer>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <p className="text-sm">Belum ada transaksi. Mulai catat keuangan Anda!</p>
+            <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+              Belum ada data untuk ditampilkan
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+
+        {topCategories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border">
+            {topCategories.map((cat) => (
+              <span
+                key={cat.name}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary text-[11px] font-medium text-foreground"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C2410C]" />
+                {cat.name} {cat.percent}%
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Transactions */}
+      <section className="editorial-card p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-foreground">
+            Transaksi Terbaru
+          </h2>
+          <Link
+            href="/transactions"
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Lihat Semua
+          </Link>
+        </div>
+
+        {recentTx.length > 0 ? (
+          <div className="divide-y divide-border">
+            {recentTx.map((tx) => (
+              <div
+                key={tx.id}
+                className="py-3 first:pt-1 last:pb-0 flex items-center gap-3"
+              >
+                <CategoryIcon category={tx.category} type={tx.type} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground truncate">
+                    {tx.description}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">
+                    {tx.category} · {formatDateShort(tx.date)}
+                  </p>
+                </div>
+                <p
+                  className={`text-sm font-bold tabular-nums shrink-0 ${
+                    tx.type === "INCOME" ? "text-[#134E4A]" : "text-[#C2410C]"
+                  }`}
+                >
+                  {tx.type === "INCOME" ? "+" : "-"}
+                  {formatRupiah(tx.amount)}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="py-6 text-center text-xs text-muted-foreground">
+            Belum ada transaksi. Ketuk tombol + di bawah untuk mulai mencatat.
+          </div>
+        )}
+      </section>
     </div>
   );
 }
