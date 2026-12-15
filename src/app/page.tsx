@@ -99,18 +99,21 @@ export default function HomePage() {
               desc: "Data terenkripsi dan tersimpan aman. Privasi keuangan Anda adalah prioritas kami.",
               gradient: "from-emerald-500 to-green-400",
             },
-          ].map((feature, i) => (
-            <div
-              key={feature.title}
-              className={`glass-card p-6 hover:border-white/[0.12] transition-all duration-300 hover:translate-y-[-2px] animate-fade-in animate-delay-${(i + 2) * 100}`}
-            >
-              <div className={`h-11 w-11 rounded-lg bg-gradient-to-r ${feature.gradient} flex items-center justify-center mb-4`}>
-                <feature.icon className="h-5 w-5 text-white" />
+          ].map((feature, i) => {
+            const delayClasses = ["animate-delay-200", "animate-delay-300", "animate-delay-400"];
+            return (
+              <div
+                key={feature.title}
+                className={`glass-card p-6 hover:border-white/[0.12] transition-all duration-300 hover:translate-y-[-2px] animate-fade-in ${delayClasses[i] || ""}`}
+              >
+                <div className={`h-11 w-11 rounded-lg bg-gradient-to-r ${feature.gradient} flex items-center justify-center mb-4`}>
+                  <feature.icon className="h-5 w-5 text-white" />
+                </div>
+                <h3 className="font-semibold mb-2">{feature.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
               </div>
-              <h3 className="font-semibold mb-2">{feature.title}</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

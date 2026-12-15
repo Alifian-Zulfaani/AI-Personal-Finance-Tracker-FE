@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { Fragment, useState, useRef, useEffect, useCallback } from "react";
 import { aiService } from "@/services";
+import { getApiErrorMessage } from "@/services/api";
 import { ChatSession, ChatMessage } from "@/types";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,35 @@ import {
   User,
   Sparkles,
   Loader2,
-  ChevronLeft,
+  PanelLeft,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+/**
+ * Safely renders inline markdown (**bold**, *italic*, newlines) as React nodes
+ * without dangerouslySetInnerHTML to prevent XSS.
+ */
+function renderFormattedContent(content: string) {
+  const lines = content.split("\n");
+  return lines.map((line, lineIdx) => {
+    const tokens = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+    return (
+      <Fragment key={lineIdx}>
+        {tokens.map((token, tokenIdx) => {
+          if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
+            return <strong key={tokenIdx}>{token.slice(2, -2)}</strong>;
+          }
+          if (token.startsWith("*") && token.endsWith("*") && token.length > 2) {
+            return <em key={tokenIdx}>{token.slice(1, -1)}</em>;
+          }
+          return <Fragment key={tokenIdx}>{token}</Fragment>;
+        })}
+        {lineIdx < lines.length - 1 && <br />}
+      </Fragment>
+    );
+  });
+}
 
 export default function ChatPage() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
@@ -28,14 +55,27 @@ export default function ChatPage() {
   const [isSending, setIsSending] = useState(false);
   const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(true);
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
+  const loadSessions = useCallback(async () => {
+    try {
+      const res = await aiService.getChatSessions();
+      if (res.data.data) {
+        setSessions(res.data.data.sessions);
+      }
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal memuat riwayat percakapan."), "error");
+    } finally {
+      setIsLoadingSessions(false);
+    }
+  }, [toast]);
+
   useEffect(() => {
     loadSessions();
-  }, []);
+  }, [loadSessions]);
 
   useEffect(() => {
     scrollToBottom();
@@ -45,29 +85,17 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const loadSessions = async () => {
-    try {
-      const res = await aiService.getChatSessions();
-      if (res.data.data) {
-        setSessions(res.data.data.sessions);
-      }
-    } catch {
-      console.error("Failed to load sessions");
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  };
-
   const loadMessages = async (sessionId: string) => {
     setIsLoadingMessages(true);
     setActiveSession(sessionId);
+    setShowMobileSidebar(false);
     try {
       const res = await aiService.getChatMessages(sessionId);
       if (res.data.data) {
         setMessages(res.data.data.session.messages);
       }
-    } catch {
-      toast("Gagal memuat pesan.", "error");
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal memuat pesan."), "error");
     } finally {
       setIsLoadingMessages(false);
     }
@@ -76,6 +104,7 @@ export default function ChatPage() {
   const startNewChat = () => {
     setActiveSession(null);
     setMessages([]);
+    setShowMobileSidebar(false);
     inputRef.current?.focus();
   };
 
@@ -115,8 +144,8 @@ export default function ChatPage() {
         };
         setMessages((prev) => [...prev, aiMsg]);
       }
-    } catch {
-      toast("Gagal mengirim pesan. Coba lagi.", "error");
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal mengirim pesan. Coba lagi."), "error");
       // Remove optimistic message on error
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
     } finally {
@@ -131,28 +160,36 @@ export default function ChatPage() {
     }
   };
 
-  const formatMessageContent = (content: string) => {
-    // Simple markdown-like formatting
-    return content
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\n/g, '<br/>');
-  };
-
   return (
-    <div className="h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] flex gap-4 animate-fade-in">
+    <div className="h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] flex gap-4 animate-fade-in relative">
+      {/* Mobile Session Overlay */}
+      {showMobileSidebar && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setShowMobileSidebar(false)}
+        />
+      )}
+
       {/* Session Sidebar */}
       <Card
         className={cn(
-          "glass-card flex-shrink-0 flex flex-col overflow-hidden transition-all duration-300",
-          showSidebar ? "w-72" : "w-0 border-0 p-0",
-          "hidden lg:flex"
+          "glass-card flex-shrink-0 flex flex-col overflow-hidden transition-all duration-300 w-72",
+          showMobileSidebar
+            ? "fixed inset-y-4 left-4 z-40 flex bg-card/95 lg:static lg:z-auto"
+            : "hidden lg:flex"
         )}
       >
-        <div className="p-4 border-b border-white/[0.06]">
-          <Button onClick={startNewChat} className="w-full" variant="outline" size="sm">
+        <div className="p-4 border-b border-white/[0.06] flex items-center gap-2">
+          <Button onClick={startNewChat} className="flex-1" variant="outline" size="sm">
             <Plus className="h-4 w-4 mr-2" /> Percakapan Baru
           </Button>
+          <button
+            onClick={() => setShowMobileSidebar(false)}
+            className="lg:hidden p-1.5 rounded-lg hover:bg-white/[0.06] text-muted-foreground"
+            aria-label="Tutup riwayat"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
         <div className="flex-1 overflow-y-auto p-2">
           {isLoadingSessions ? (
@@ -195,10 +232,11 @@ export default function ChatPage() {
         {/* Chat Header */}
         <div className="px-6 py-4 border-b border-white/[0.06] flex items-center gap-3">
           <button
-            onClick={() => setShowSidebar(!showSidebar)}
+            onClick={() => setShowMobileSidebar(!showMobileSidebar)}
             className="lg:hidden p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+            aria-label="Buka riwayat percakapan"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <PanelLeft className="h-4 w-4" />
           </button>
           <div className="h-8 w-8 rounded-lg bg-gradient-to-r from-violet-500 to-purple-400 flex items-center justify-center">
             <Bot className="h-4 w-4 text-white" />
@@ -247,11 +285,7 @@ export default function ChatPage() {
                         : "bg-white/[0.05] border border-white/[0.06] rounded-bl-md"
                     )}
                   >
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: formatMessageContent(msg.content),
-                      }}
-                    />
+                    <div>{renderFormattedContent(msg.content)}</div>
                   </div>
                   {msg.role === "USER" && (
                     <div className="h-8 w-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0 mt-1">

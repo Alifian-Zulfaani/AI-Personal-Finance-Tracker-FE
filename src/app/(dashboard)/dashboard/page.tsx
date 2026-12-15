@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { transactionService } from "@/services";
+import { getApiErrorMessage } from "@/services/api";
 import { TransactionSummary, Transaction } from "@/types";
 import { formatRupiah, getGreeting, formatDateShort } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import {
   TrendingUp,
   TrendingDown,
@@ -39,17 +41,26 @@ const COLORS = [
   "#6366f1",
 ];
 
+interface TooltipPayloadEntry {
+  name?: string;
+  value?: number;
+  color?: string;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
+  label?: string;
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [summary, setSummary] = useState<TransactionSummary | null>(null);
   const [recentTx, setRecentTx] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     try {
       const [summaryRes, txRes] = await Promise.all([
         transactionService.getSummary(),
@@ -58,12 +69,16 @@ export default function DashboardPage() {
 
       if (summaryRes.data.data) setSummary(summaryRes.data.data);
       if (txRes.data.data) setRecentTx(txRes.data.data.transactions);
-    } catch (error) {
-      console.error("Dashboard load error:", error);
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal memuat data dashboard."), "error");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, [loadDashboardData]);
 
   const categoryData = summary
     ? Object.entries(summary.categoryBreakdown).map(([name, value]) => ({
@@ -72,15 +87,15 @@ export default function DashboardPage() {
       }))
     : [];
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
     if (active && payload && payload.length) {
       return (
         <div className="glass-card p-3 text-sm">
           <p className="font-medium mb-1">{label}</p>
-          {payload.map((entry: any, index: number) => (
+          {payload.map((entry, index) => (
             <p key={index} style={{ color: entry.color }}>
               {entry.name === "income" ? "Pemasukan" : "Pengeluaran"}:{" "}
-              {formatRupiah(entry.value)}
+              {formatRupiah(Number(entry.value ?? 0))}
             </p>
           ))}
         </div>

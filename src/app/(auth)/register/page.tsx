@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { getApiErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,9 +39,8 @@ export default function RegisterPage() {
     try {
       await register(name, email, password);
       toast("Registrasi berhasil! Selamat datang.", "success");
-    } catch (error: any) {
-      const message = error.response?.data?.message || "Terjadi kesalahan saat registrasi.";
-      toast(message, "error");
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Terjadi kesalahan saat registrasi."), "error");
     } finally {
       setIsLoading(false);
     }

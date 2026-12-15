@@ -28,6 +28,7 @@ export const transactionService = {
     limit?: number;
     type?: string;
     category?: string;
+    search?: string;
     startDate?: string;
     endDate?: string;
     sortBy?: string;

@@ -53,7 +53,7 @@ export interface ChatSession {
   userId: string;
   title: string;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
   messages: ChatMessage[];
 }
 

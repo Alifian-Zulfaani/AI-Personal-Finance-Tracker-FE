@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { transactionService, aiService } from "@/services";
+import { getApiErrorMessage } from "@/services/api";
 import { Transaction, TransactionFormData } from "@/types";
 import { formatRupiah, formatDateShort, formatDateInput } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,7 +32,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-const CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   "Makanan & Minuman",
   "Transportasi",
   "Belanja",
@@ -48,6 +49,7 @@ const CATEGORIES = [
 
 export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -55,6 +57,7 @@ export default function TransactionsPage() {
   const [filterType, setFilterType] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
 
   // Form state
@@ -73,33 +76,56 @@ export default function TransactionsPage() {
 
   const { toast } = useToast();
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const res = await transactionService.getCategories();
+      if (res.data.data?.categories) {
+        setCategories(res.data.data.categories);
+      }
+    } catch {
+      // Keep default categories as fallback
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
+
   const loadTransactions = useCallback(async () => {
     setIsLoading(true);
     try {
-      const params: any = { page, limit: 10, sortBy: "date", sortOrder: "desc" };
+      const params: {
+        page: number;
+        limit: number;
+        sortBy: string;
+        sortOrder: string;
+        type?: string;
+        category?: string;
+        search?: string;
+      } = { page, limit: 10, sortBy: "date", sortOrder: "desc" };
       if (filterType) params.type = filterType;
       if (filterCategory) params.category = filterCategory;
+      if (debouncedSearch) params.search = debouncedSearch;
 
       const res = await transactionService.getAll(params);
       if (res.data.data) {
-        let txs = res.data.data.transactions;
-        if (searchQuery) {
-          txs = txs.filter(
-            (tx) =>
-              tx.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              tx.category.toLowerCase().includes(searchQuery.toLowerCase())
-          );
-        }
-        setTransactions(txs);
+        setTransactions(res.data.data.transactions);
         setTotalPages(res.data.data.pagination.totalPages);
         setTotal(res.data.data.pagination.total);
       }
-    } catch (error) {
-      console.error("Load transactions error:", error);
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal memuat data transaksi."), "error");
     } finally {
       setIsLoading(false);
     }
-  }, [page, filterType, filterCategory, searchQuery]);
+  }, [page, filterType, filterCategory, debouncedSearch, toast]);
 
   useEffect(() => {
     loadTransactions();
@@ -141,8 +167,8 @@ export default function TransactionsPage() {
         setFormData((prev) => ({ ...prev, category: res.data.data!.category }));
         toast(`Kategori: ${res.data.data.category}`, "success");
       }
-    } catch {
-      toast("Gagal mengkategorikan otomatis.", "error");
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal mengkategorikan otomatis."), "error");
     } finally {
       setIsCategorizing(false);
     }
@@ -152,6 +178,10 @@ export default function TransactionsPage() {
     e.preventDefault();
     if (!formData.category) {
       toast("Pilih kategori terlebih dahulu.", "error");
+      return;
+    }
+    if (!formData.amount || formData.amount <= 0) {
+      toast("Jumlah transaksi harus lebih dari 0.", "error");
       return;
     }
     setIsSubmitting(true);
@@ -165,8 +195,9 @@ export default function TransactionsPage() {
       }
       setShowForm(false);
       loadTransactions();
-    } catch (error: any) {
-      toast(error.response?.data?.message || "Gagal menyimpan transaksi.", "error");
+      loadCategories();
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal menyimpan transaksi."), "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -178,8 +209,8 @@ export default function TransactionsPage() {
       toast("Transaksi berhasil dihapus!", "success");
       setShowDeleteConfirm(null);
       loadTransactions();
-    } catch {
-      toast("Gagal menghapus transaksi.", "error");
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal menghapus transaksi."), "error");
     }
   };
 
@@ -187,6 +218,7 @@ export default function TransactionsPage() {
     setFilterType("");
     setFilterCategory("");
     setSearchQuery("");
+    setDebouncedSearch("");
     setPage(1);
   };
 
@@ -257,7 +289,7 @@ export default function TransactionsPage() {
                   setFilterCategory(e.target.value);
                   setPage(1);
                 }}
-                options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                options={categories.map((c) => ({ value: c, label: c }))}
                 placeholder="Semua Kategori"
                 className="sm:w-48"
               />
@@ -528,7 +560,7 @@ export default function TransactionsPage() {
                 onChange={(e) =>
                   setFormData((p) => ({ ...p, category: e.target.value }))
                 }
-                options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+                options={categories.map((c) => ({ value: c, label: c }))}
                 placeholder="Pilih kategori"
               />
             </div>

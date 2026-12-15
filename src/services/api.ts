@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { ApiResponse } from "@/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -23,22 +24,51 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor - handle 401 errors
+// Response interceptor - handle expired session 401 errors without hijacking login/register
 let isRedirecting = false;
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = String(error.config?.url || "");
+    const isAuthAttempt =
+      requestUrl.includes("/auth/login") || requestUrl.includes("/auth/register");
+
+    if (error.response?.status === 401 && !isAuthAttempt) {
       if (typeof window !== "undefined" && !isRedirecting) {
-        isRedirecting = true;
+        const currentPath = window.location.pathname;
+        const isOnAuthPage = currentPath === "/login" || currentPath === "/register";
+
         localStorage.removeItem("token");
         localStorage.removeItem("user");
-        localStorage.setItem("session_expired", "true");
-        window.location.href = "/login";
+
+        if (!isOnAuthPage) {
+          isRedirecting = true;
+          localStorage.setItem("session_expired", "true");
+          window.location.href = "/login";
+        }
       }
     }
     return Promise.reject(error);
   }
 );
+
+/**
+ * Extracts a user-friendly Indonesian error message from Axios/API errors.
+ */
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
+    if (!error.response) {
+      return "Tidak dapat terhubung ke server API. Pastikan backend sedang berjalan.";
+    }
+    const data = error.response.data;
+    if (data?.errors && data.errors.length > 0) {
+      return data.errors[0].message;
+    }
+    if (data?.message) {
+      return data.message;
+    }
+  }
+  return fallback;
+}
 
 export default api;

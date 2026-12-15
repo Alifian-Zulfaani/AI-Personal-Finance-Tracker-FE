@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { getApiErrorMessage } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,9 +33,8 @@ export default function LoginPage() {
     try {
       await login(email, password);
       toast("Login berhasil! Selamat datang kembali.", "success");
-    } catch (error: any) {
-      const message = error.response?.data?.message || "Terjadi kesalahan saat login.";
-      toast(message, "error");
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Terjadi kesalahan saat login."), "error");
     } finally {
       setIsLoading(false);
     }
