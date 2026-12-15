@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Send,
   Plus,
   MessageSquare,
@@ -13,6 +19,7 @@ import {
   Loader2,
   History,
   X,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,10 +66,14 @@ export default function ChatPage() {
     loadMessages,
     startNewChat,
     sendMessage,
+    deleteSession,
+    clearSessions,
   } = useChat();
 
   const [inputMessage, setInputMessage] = useState("");
   const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | "all" | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -95,10 +106,25 @@ export default function ChatPage() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      if (deleteTarget === "all") {
+        await clearSessions();
+      } else {
+        await deleteSession(deleteTarget.id);
+      }
+      setDeleteTarget(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col h-[calc(100dvh-7.5rem)] relative">
+    <div className="flex-1 min-h-0 flex flex-col relative">
       {/* Top Bar */}
-      <header className="flex items-center justify-between pb-3 border-b border-border shrink-0">
+      <header className="flex items-center justify-between pb-2.5 border-b border-border shrink-0">
         <button
           type="button"
           onClick={() => setShowHistoryDrawer(true)}
@@ -130,7 +156,7 @@ export default function ChatPage() {
       </header>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto py-3 space-y-3.5 no-scrollbar">
         {isLoadingMessages ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -193,7 +219,7 @@ export default function ChatPage() {
       </div>
 
       {/* Quick Prompts + Input Dock */}
-      <div className="pt-2 space-y-2.5 shrink-0 border-t border-border bg-background">
+      <div className="pt-2.5 pb-1 space-y-2 shrink-0 border-t border-border bg-background">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {QUICK_PROMPTS.map((prompt) => (
             <button
@@ -247,6 +273,7 @@ export default function ChatPage() {
                 <button
                   type="button"
                   onClick={() => setShowHistoryDrawer(false)}
+                  aria-label="Tutup riwayat"
                   className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground"
                 >
                   <X className="h-4 w-4" />
@@ -271,20 +298,37 @@ export default function ChatPage() {
                   </div>
                 ) : sessions.length > 0 ? (
                   sessions.map((session) => (
-                    <button
+                    <div
                       key={session.id}
-                      type="button"
-                      onClick={() => handleSelectSession(session.id)}
                       className={cn(
-                        "w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition-colors flex items-center gap-2",
+                        "flex items-center gap-1 rounded-xl transition-colors",
                         activeSession === session.id
                           ? "bg-accent text-primary font-semibold"
                           : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                       )}
                     >
-                      <MessageSquare className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{session.title}</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSession(session.id)}
+                        className="flex-1 min-w-0 text-left px-3 py-2.5 text-xs font-medium flex items-center gap-2"
+                      >
+                        <MessageSquare className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{session.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            id: session.id,
+                            title: session.title || "Percakapan",
+                          })
+                        }
+                        aria-label={`Hapus percakapan ${session.title}`}
+                        className="p-2 mr-1 rounded-lg text-muted-foreground hover:text-[#C2410C] hover:bg-[#FFF1EB] transition-colors shrink-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   ))
                 ) : (
                   <div className="py-10 text-center text-xs text-muted-foreground">
@@ -292,10 +336,61 @@ export default function ChatPage() {
                   </div>
                 )}
               </div>
+
+              {sessions.length > 0 && (
+                <div className="p-3 border-t border-border">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteTarget("all")}
+                    className="w-full text-[#C2410C] hover:text-[#C2410C] hover:bg-[#FFF1EB]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                    Hapus Semua Riwayat
+                  </Button>
+                </div>
+              )}
             </aside>
           </div>
         </div>
       )}
+
+      {/* Delete Chat Session Confirmation */}
+      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
+        <DialogContent onClose={() => setDeleteTarget(null)} className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {deleteTarget === "all"
+                ? "Hapus Semua Riwayat?"
+                : "Hapus Percakapan?"}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {deleteTarget === "all"
+              ? "Seluruh riwayat chat dengan FinAI akan dihapus permanen untuk menghemat penyimpanan."
+              : `Percakapan "${deleteTarget?.title ?? ""}" akan dihapus permanen.`}
+          </p>
+          <div className="flex gap-3 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={isDeleting}
+              className="flex-1"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDelete}
+              isLoading={isDeleting}
+              className="flex-1"
+            >
+              Hapus
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

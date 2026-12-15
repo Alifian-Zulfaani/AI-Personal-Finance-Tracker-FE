@@ -16,4 +16,10 @@ export const aiService = {
 
   getChatMessages: (sessionId: string) =>
     api.get<ApiResponse<{ session: ChatSession }>>(`/ai/chat/sessions/${sessionId}`),
+
+  deleteChatSession: (sessionId: string) =>
+    api.delete<ApiResponse<void>>(`/ai/chat/sessions/${sessionId}`),
+
+  clearChatSessions: () =>
+    api.delete<ApiResponse<{ deletedCount: number }>>("/ai/chat/sessions"),
 };

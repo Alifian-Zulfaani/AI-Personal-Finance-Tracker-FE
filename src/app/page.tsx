@@ -51,7 +51,7 @@ export default function HomePage() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-5 pt-6 pb-36 space-y-7">
+      <main className="flex-1 px-5 pt-5 pb-28 space-y-6">
         {/* Hero */}
         <section className="space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent border border-primary/15 text-primary text-xs font-semibold">

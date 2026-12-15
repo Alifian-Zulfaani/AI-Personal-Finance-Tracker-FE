@@ -54,6 +54,39 @@ export function useChat() {
     setMessages([]);
   }, []);
 
+  const deleteSession = useCallback(
+    async (sessionId: string) => {
+      try {
+        await aiService.deleteChatSession(sessionId);
+        setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+        if (activeSession === sessionId) {
+          setActiveSession(null);
+          setMessages([]);
+        }
+        toast("Riwayat percakapan dihapus.", "success");
+        return true;
+      } catch (error: unknown) {
+        toast(getApiErrorMessage(error, "Gagal menghapus riwayat percakapan."), "error");
+        return false;
+      }
+    },
+    [activeSession, toast]
+  );
+
+  const clearSessions = useCallback(async () => {
+    try {
+      await aiService.clearChatSessions();
+      setSessions([]);
+      setActiveSession(null);
+      setMessages([]);
+      toast("Seluruh riwayat percakapan dihapus.", "success");
+      return true;
+    } catch (error: unknown) {
+      toast(getApiErrorMessage(error, "Gagal menghapus seluruh riwayat."), "error");
+      return false;
+    }
+  }, [toast]);
+
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
@@ -110,5 +143,7 @@ export function useChat() {
     loadMessages,
     startNewChat,
     sendMessage,
+    deleteSession,
+    clearSessions,
   };
 }

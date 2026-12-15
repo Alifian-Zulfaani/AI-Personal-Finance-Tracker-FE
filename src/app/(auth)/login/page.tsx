@@ -56,7 +56,7 @@ export default function LoginPage() {
       </header>
 
       {/* Content */}
-      <main className="flex-1 px-5 pt-10 pb-8 flex flex-col justify-between">
+      <main className="flex-1 px-5 pt-5 pb-6 flex flex-col justify-between">
         <div className="space-y-6">
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground">

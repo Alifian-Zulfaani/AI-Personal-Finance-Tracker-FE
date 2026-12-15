@@ -67,7 +67,7 @@
   }
 
   .app-shell {
-    @apply mx-auto w-full max-w-[460px] min-h-screen bg-background sm:border-x sm:border-border relative;
+    @apply mx-auto w-full max-w-[460px] min-h-[100dvh] bg-background sm:border-x sm:border-border relative;
   }
 
   .tabular-nums {

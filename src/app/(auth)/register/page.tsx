@@ -62,7 +62,7 @@ export default function RegisterPage() {
       </header>
 
       {/* Content */}
-      <main className="flex-1 px-5 pt-6 pb-8 flex flex-col justify-between">
+      <main className="flex-1 px-5 pt-4 pb-6 flex flex-col justify-between">
         <div className="space-y-5">
           <div className="space-y-1.5">
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
