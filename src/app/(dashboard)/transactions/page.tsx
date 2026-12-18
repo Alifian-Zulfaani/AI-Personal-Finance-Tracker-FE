@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTransactions } from "@/hooks";
 import { Transaction } from "@/types";
-import { formatRupiah, formatTime, formatDateShort } from "@/lib/utils";
+import { formatRupiah, formatDateShort } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -255,21 +255,16 @@ export default function TransactionsPage() {
                         {tx.category}
                       </p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p
-                        className={`text-sm font-bold tabular-nums ${
-                          tx.type === "INCOME"
-                            ? "text-[#134E4A]"
-                            : "text-[#C2410C]"
-                        }`}
-                      >
-                        {tx.type === "INCOME" ? "+" : "-"}
-                        {formatRupiah(tx.amount)}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
-                        {formatTime(tx.date)}
-                      </p>
-                    </div>
+                    <p
+                      className={`shrink-0 text-sm font-bold tabular-nums ${
+                        tx.type === "INCOME"
+                          ? "text-[#134E4A]"
+                          : "text-[#C2410C]"
+                      }`}
+                    >
+                      {tx.type === "INCOME" ? "+" : "-"}
+                      {formatRupiah(tx.amount)}
+                    </p>
                   </button>
                 ))}
               </div>
@@ -339,8 +334,7 @@ export default function TransactionsPage() {
                     {selectedTx.description}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {selectedTx.category} · {formatDateShort(selectedTx.date)} ·{" "}
-                    {formatTime(selectedTx.date)}
+                    {selectedTx.category} · {formatDateShort(selectedTx.date)}
                   </p>
                 </div>
                 <p

@@ -40,16 +40,6 @@ export function formatDateInput(date: string | Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatTime(date: string | Date): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  })
-    .format(new Date(date))
-    .replace(".", ":");
-}
-
 export function formatGroupDateLabel(date: string | Date): string {
   const target = new Date(date);
   const now = new Date();
