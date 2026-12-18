@@ -7,10 +7,11 @@ import { X } from "lucide-react";
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  centered?: boolean;
   children: React.ReactNode;
 }
 
-export function Dialog({ open, onOpenChange, children }: DialogProps) {
+export function Dialog({ open, onOpenChange, centered = false, children }: DialogProps) {
   React.useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
@@ -22,15 +23,30 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
     };
   }, [open]);
 
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onOpenChange(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
       <div
         className="fixed inset-0 bg-[#1B1C1A]/40 backdrop-blur-[2px] animate-in fade-in-0"
         onClick={() => onOpenChange(false)}
       />
-      <div className="fixed inset-0 flex items-end sm:items-center justify-center sm:p-4">
+      <div
+        onClick={() => onOpenChange(false)}
+        className={cn(
+          "fixed inset-0 flex justify-center",
+          centered ? "items-center p-4" : "items-end sm:items-center sm:p-4"
+        )}
+      >
         {children}
       </div>
     </div>

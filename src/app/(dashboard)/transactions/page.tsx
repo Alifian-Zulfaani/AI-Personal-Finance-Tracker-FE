@@ -384,10 +384,11 @@ export default function TransactionsPage() {
       <Dialog
         open={!!showDeleteConfirm}
         onOpenChange={() => setShowDeleteConfirm(null)}
+        centered
       >
         <DialogContent
           onClose={() => setShowDeleteConfirm(null)}
-          className="max-w-sm"
+          className="max-w-sm rounded-2xl"
         >
           <DialogHeader>
             <DialogTitle>Hapus Transaksi?</DialogTitle>

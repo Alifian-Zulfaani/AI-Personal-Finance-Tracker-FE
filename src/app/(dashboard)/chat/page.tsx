@@ -357,8 +357,8 @@ export default function ChatPage() {
       )}
 
       {/* Delete Chat Session Confirmation */}
-      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
-        <DialogContent onClose={() => setDeleteTarget(null)} className="max-w-sm">
+      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} centered>
+        <DialogContent onClose={() => setDeleteTarget(null)} className="max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle>
               {deleteTarget === "all"

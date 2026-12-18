@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,14 @@ import {
 
 export default function AccountPage() {
   const { user, logout } = useAuth();
+  const { toast } = useToast();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  const handleConfirmLogout = () => {
+    setShowLogoutConfirm(false);
+    toast("Berhasil keluar dari akun.", "info");
+    logout();
+  };
 
   const initials = (user?.name || "U")
     .split(" ")
@@ -131,15 +139,25 @@ export default function AccountPage() {
       </Button>
 
       {/* Logout Confirmation Dialog */}
-      <Dialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
-        <DialogContent onClose={() => setShowLogoutConfirm(false)} className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Konfirmasi Keluar</DialogTitle>
+      <Dialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm} centered>
+        <DialogContent
+          onClose={() => setShowLogoutConfirm(false)}
+          className="max-w-[360px] rounded-2xl text-center"
+        >
+          <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-[#FFF1EB] text-[#C2410C] flex items-center justify-center">
+            <LogOut className="h-5 w-5" />
+          </div>
+          <DialogHeader className="mb-2 items-center">
+            <DialogTitle>Keluar dari Akun?</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Apakah Anda yakin ingin keluar dari akun ini?
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Anda akan keluar dari sesi{" "}
+            <span className="font-semibold text-foreground">
+              {user?.email || "akun ini"}
+            </span>
+            . Anda perlu masuk kembali untuk mengakses data keuangan.
           </p>
-          <div className="flex gap-3 mt-5">
+          <div className="flex gap-3 mt-6">
             <Button
               variant="outline"
               onClick={() => setShowLogoutConfirm(false)}
@@ -147,7 +165,11 @@ export default function AccountPage() {
             >
               Batal
             </Button>
-            <Button variant="destructive" onClick={logout} className="flex-1">
+            <Button
+              variant="destructive"
+              onClick={handleConfirmLogout}
+              className="flex-1"
+            >
               Ya, Keluar
             </Button>
           </div>
