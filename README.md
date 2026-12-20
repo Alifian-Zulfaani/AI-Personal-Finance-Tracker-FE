@@ -1,44 +1,44 @@
-# 📱 FinAI - AI Personal Finance Tracker (Frontend Client)
+# 📱 FinTracker — AI Personal Finance Tracker (Frontend Client)
 
-Selamat datang di repositori Frontend Client untuk **FinAI - AI Personal Finance Tracker**. Aplikasi web ini dibangun menggunakan **Next.js 14 (App Router)**, **React**, **TypeScript**, dan **Tailwind CSS**. Frontend ini berinteraksi langsung dengan Express API Backend untuk mengelola data transaksi pengguna dan memproses interaksi kecerdasan buatan bersama asisten **FinAI** yang ditenagai oleh Google Gemini AI.
+Repositori Frontend Client untuk **FinTracker**, aplikasi pencatat dan asisten keuangan pribadi berbasis web dengan pendekatan **Mobile-First (Warm Editorial Fintech)**. Dibangun menggunakan **Next.js 14 (App Router)**, **React 18**, **TypeScript**, dan **Tailwind CSS**, serta terhubung ke Express REST API Backend.
 
 ---
 
 ## 🛠️ Tech Stack & Library Utama
 
-Aplikasi frontend ini menggunakan kombinasi framework modern dan library penunjang visual guna menciptakan antarmuka pengguna yang interaktif dan responsif:
-
 *   **Framework Utama:** Next.js 14 (App Router) & React 18
-*   **Styling:** Tailwind CSS (dengan utilitas kustomisasi visual premium)
-*   **Visualisasi Data / Chart:** Recharts (Interaktif SVG Charts)
-*   **Icons:** Lucide React (Desain ikon bersih & minimalis)
-*   **HTTP Client:** Axios (Dilengkapi interceptor JWT otomatis)
-*   **Form & Validation:** React Hook Form & Zod
-*   **State Management:** React Context API (untuk Autentikasi Global)
+*   **Styling & Tema:** Tailwind CSS (`Plus Jakarta Sans` & `Inter`, tema Light Mode kertas hangat dengan `100dvh` mobile-first shell)
+*   **Visualisasi Data:** Recharts (Grafik batang ganda 6 bulan)
+*   **Icons & Brand:** Lucide React & komponen custom `BrandLogo` (beserta `icon.svg`, `apple-icon.png`, `favicon.ico`)
+*   **HTTP Client:** Axios (interceptor JWT, auto-normalisasi base URL `/api`, dan error handler)
+*   **State & Data Hooks:** React Context API (`AuthContext`) & Custom Hooks (`src/hooks/`)
 
 ---
 
 ## ✨ Fitur Antarmuka Pengguna (UI/UX)
 
-1.  **Dashboard Finansial Interaktif:**
-    *   Ringkasan saldo bersih (*Net Balance*), total pemasukan (*Total Income*), dan total pengeluaran (*Total Expense*) dalam kartu visual yang elegan.
-    *   Grafik perbandingan Pemasukan vs Pengeluaran bulanan menggunakan *Bar Chart*.
-    *   Diagram lingkaran (*Pie Chart*) interaktif yang memvisualisasikan alokasi pengeluaran berdasarkan kategori.
-    *   Tampilan ringkas dari beberapa transaksi terakhir.
+1.  **Tampilan Mobile-First & Bottom Navigation:**
+    *   Container terpusat (`max-w-[460px]`) untuk pengalaman seperti aplikasi mobile di HP maupun desktop.
+    *   **Bottom Navigation Bar** 5 slot: **Beranda**, **Transaksi**, tombol cepat **`+` (Catat Transaksi)**, **FinAI**, dan **Akun**.
 
-2.  **Manajemen Transaksi CRUD:**
-    *   Tabel transaksi lengkap dengan sistem filter kategori, tipe transaksi (pemasukan/pengeluaran), serta jangka tanggal.
-    *   Formulir tambah & ubah transaksi.
-    *   **Fitur Spesial AI Auto-Categorize:** Cukup ketik deskripsi pengeluaran Anda (misal: `"Makan sate kambing bersama keluarga"`), lalu klik tombol *Auto-Categorize*, sistem akan otomatis mengisi kategori yang tepat (*Makanan & Minuman*) menggunakan kecerdasan Gemini AI.
+2.  **Dashboard Finansial:**
+    *   Kartu **Total Saldo** dengan toggle sembunyikan/tampilkan nominal, serta ringkasan **Pemasukan** dan **Pengeluaran** bulan berjalan.
+    *   Grafik batang ganda **Tren Keuangan 6 Bulan** (`Masuk` vs `Keluar`) dan chip persentase kategori pengeluaran teratas.
+    *   Daftar transaksi terbaru dengan tautan cepat ke riwayat lengkap.
 
-3.  **Halaman Chat FinAI (Asisten Keuangan Pribadi):**
-    *   Ruang percakapan interaktif mirip chat app modern untuk berkonsultasi keuangan secara langsung.
-    *   Sidebar yang mengelola riwayat sesi percakapan terdahulu (*Chat Sessions*).
-    *   Asisten FinAI akan menganalisis portofolio keuangan Anda secara otomatis dan memberikan jawaban cerdas serta tips menabung yang aplikatif.
+3.  **Manajemen Transaksi CRUD:**
+    *   Pencarian transaksi berbasis server-side (debounced) + 4 filter cepat (**Semua**, **Pemasukan**, **Pengeluaran**, **Kategori**).
+    *   Daftar transaksi dikelompokkan berdasarkan tanggal (`HARI INI`, `KEMARIN`, dst.) dengan tap baris untuk membuka sheet detail, edit, atau hapus.
+    *   Modal **Catat / Edit Transaksi** (`TransactionFormModal`) dilengkapi tombol **Auto AI** untuk memprediksi kategori secara otomatis dari deskripsi.
 
-4.  **Autentikasi & Proteksi Halaman:**
-    *   Halaman Login & Registrasi yang responsif dilengkapi validasi instan.
-    *   Proteksi rute (*Route Protection*) untuk mengalihkan pengguna yang belum login kembali ke halaman login.
+4.  **Asisten FinAI (Chat):**
+    *   Layar chat dengan tinggi pas viewport (`100dvh`) dan chip prompt cepat.
+    *   Drawer **Riwayat Percakapan** untuk membuka sesi lama, memulai chat baru, menghapus satu sesi, atau menghapus seluruh riwayat chat.
+    *   Rendering pesan aman berbasis elemen React (tanpa `dangerouslySetInnerHTML`).
+
+5.  **Autentikasi & Halaman Akun:**
+    *   Landing page publik dengan sticky bottom CTA dock, serta halaman Login & Registrasi.
+    *   Proteksi rute untuk halaman dashboard dan halaman **Akun** dengan popup konfirmasi keluar.
 
 ---
 
@@ -47,71 +47,75 @@ Aplikasi frontend ini menggunakan kombinasi framework modern dan library penunja
 ```text
 client/
 ├── src/
-│   ├── app/                # Halaman utama dengan struktur App Router
-│   │   ├── (auth)/         # Halaman login & register (Grup Rute)
-│   │   ├── (dashboard)/    # Halaman dashboard, transactions, dan chat
-│   │   ├── globals.css     # Konfigurasi Tailwind & Global styling
-│   │   ├── layout.tsx      # Layout utama HTML & Font config
-│   │   └── page.tsx        # Halaman Landing Page awal
-│   ├── components/         # Komponen UI modular
-│   │   ├── layout/         # Komponen layout (Sidebar & DashboardLayout)
-│   │   └── ui/             # Komponen UI primitif (Button, Input, Card, dll)
-│   ├── context/            # AuthContext untuk menyimpan status login user
-│   ├── lib/                # Fungsi utilitas pembantu (utils.ts)
-│   ├── services/           # Handler integrasi API (axios, authService, dll)
-│   └── types/              # Type definitions untuk TypeScript
-├── postcss.config.mjs      # Konfigurasi PostCSS
-├── tailwind.config.ts      # Konfigurasi custom theme & warna Tailwind
-├── tsconfig.json           # Konfigurasi TypeScript compiler
-└── package.json            # Daftar dependencies frontend
+│   ├── app/
+│   │   ├── (auth)/               # Halaman publik login & register
+│   │   ├── (dashboard)/          # Halaman terproteksi (dashboard, transactions, chat, account)
+│   │   ├── apple-icon.png        # App icon iOS (180x180)
+│   │   ├── favicon.ico           # Favicon multi-resolusi
+│   │   ├── globals.css           # Tailwind & design tokens
+│   │   ├── icon.svg              # Vector icon FinTracker
+│   │   ├── layout.tsx            # Root layout & providers
+│   │   └── page.tsx              # Landing page mobile-first
+│   ├── components/
+│   │   ├── layout/               # BottomNav & DashboardLayout
+│   │   ├── transactions/         # CategoryIcon & TransactionFormModal
+│   │   └── ui/                   # Primitif UI (BrandLogo, Button, Dialog, Input, Toast, dll)
+│   ├── context/                  # AuthContext untuk status autentikasi global
+│   ├── hooks/                    # Custom hooks (useDashboard, useTransactions, useChat)
+│   ├── lib/                      # Utilitas formatting Rupiah & tanggal (utils.ts)
+│   ├── services/                 # Axios client & API service per domain (auth, transaction, ai)
+│   └── types/                    # TypeScript interfaces
+├── .env.example                  # Template environment variables
+├── next.config.mjs               # Konfigurasi Next.js
+├── tailwind.config.ts            # Konfigurasi Tailwind CSS
+├── tsconfig.json                 # Konfigurasi TypeScript
+└── package.json                  # Daftar dependencies & scripts
 ```
 
 ---
 
 ## ⚙️ Persyaratan Sistem (Prerequisites)
 
-Sebelum menjalankan frontend, pastikan Anda telah memiliki:
 *   [Node.js](https://nodejs.org/) (versi 18 ke atas)
-*   **Backend Server** yang sudah berjalan di port lokal (default: `http://localhost:5000`)
+*   **Backend Server** sudah berjalan (lokal `http://localhost:5000` atau URL Vercel Backend)
 
 ---
 
-## 🚀 Panduan Instalasi & Konfigurasi
+## 🚀 Panduan Instalasi & Menjalankan Lokal
 
-1.  **Pindah ke direktori client:**
+1.  **Pindah ke direktori client & install dependencies:**
     ```bash
     cd client
-    ```
-
-2.  **Instalasi dependencies:**
-    ```bash
     npm install
     ```
 
-3.  **Konfigurasi Environment Variables:**
-    Buat file `.env.local` di dalam direktori `/client` untuk menyambungkan frontend ke backend:
+2.  **Konfigurasi Environment Variables:**
+    Salin `.env.example` menjadi `.env.local`:
     ```env
-    # URL Endpoint API Backend (sesuaikan dengan port backend Anda)
     NEXT_PUBLIC_API_URL="http://localhost:5000/api"
+    ```
+
+3.  **Jalankan mode development:**
+    ```bash
+    npm run dev
+    ```
+    Aplikasi dapat diakses di **`http://localhost:3000`**.
+
+4.  **Verifikasi & Production Build:**
+    ```bash
+    npx tsc --noEmit
+    npm run lint
+    npm run build
+    npm run start
     ```
 
 ---
 
-## 🏃 Memulai Menjalankan Aplikasi Frontend
+## ☁️ Deploy ke Vercel
 
-### Mode Pengembangan (Development)
-Jalankan server lokal Next.js dengan fitur *Fast Refresh*:
-```bash
-npm run dev
-```
-Aplikasi frontend Anda sekarang dapat diakses di: **`http://localhost:3000`**
-
-### Mode Produksi (Production)
-Untuk melakukan compile dan menjalankan aplikasi dalam mode produksi:
-```bash
-# 1. Build aplikasi Next.js ke file optimasi produksi
-npm run build
-
-# 2. Jalankan aplikasi hasil build
-npm run start
-```
+1. Import repository `client` sebagai project baru di Vercel.
+2. Tambahkan Environment Variable di Vercel Dashboard:
+   *   **Key:** `NEXT_PUBLIC_API_URL`
+   *   **Value:** `https://<domain-backend-anda>.vercel.app/api`
+   *   **Type:** **Config** *(jangan gunakan tipe Secret untuk variabel berawalan `NEXT_PUBLIC_`)*
+3. Setelah menyimpan atau mengubah `NEXT_PUBLIC_API_URL`, lakukan **Redeploy** agar nilai baru ikut ter-embed pada build Next.js.
