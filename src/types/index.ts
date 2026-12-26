@@ -77,7 +77,14 @@ export interface AuthResponse {
   token: string;
 }
 
+export interface DailyTotal {
+  income: number;
+  expense: number;
+  count: number;
+}
+
 export interface TransactionListResponse {
   transactions: Transaction[];
+  dailyTotals?: Record<string, DailyTotal>;
   pagination: Pagination;
 }

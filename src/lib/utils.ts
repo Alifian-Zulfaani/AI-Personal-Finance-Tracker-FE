@@ -40,6 +40,10 @@ export function formatDateInput(date: string | Date): string {
   return `${year}-${month}-${day}`;
 }
 
+export function getLocalDateKey(date: string | Date): string {
+  return formatDateInput(date);
+}
+
 export function formatGroupDateLabel(date: string | Date): string {
   const target = new Date(date);
   const now = new Date();

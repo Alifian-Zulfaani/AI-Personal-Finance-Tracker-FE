@@ -228,14 +228,28 @@ export default function TransactionsPage() {
       ) : groupedTransactions.length > 0 ? (
         <div className="space-y-4">
           {groupedTransactions.map((group) => (
-            <section key={group.label} className="space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-[11px] font-bold tracking-[0.06em] text-muted-foreground">
-                  {group.label}
-                </h2>
-                <span className="text-[11px] text-muted-foreground">
-                  {group.items.length} transaksi
-                </span>
+            <section key={group.dateKey} className="space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-1">
+                <div className="flex items-baseline gap-1.5">
+                  <h2 className="text-[11px] font-bold tracking-[0.06em] text-muted-foreground">
+                    {group.label}
+                  </h2>
+                  <span className="text-[11px] text-muted-foreground/80">
+                    ({group.totalCount})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-bold tabular-nums">
+                  {group.totalIncome > 0 && (
+                    <span className="text-[#134E4A]">
+                      +{formatRupiah(group.totalIncome)}
+                    </span>
+                  )}
+                  {group.totalExpense > 0 && (
+                    <span className="text-[#C2410C]">
+                      -{formatRupiah(group.totalExpense)}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="editorial-card divide-y divide-border overflow-hidden">

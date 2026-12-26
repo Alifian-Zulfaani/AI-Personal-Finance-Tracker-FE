@@ -7,9 +7,9 @@ interface BrandLogoProps {
 }
 
 const SIZE_MAP = {
-  sm: { box: "h-7 w-7", text: "text-[15px]" },
-  md: { box: "h-8 w-8", text: "text-base" },
-  lg: { box: "h-11 w-11", text: "text-lg" },
+  sm: { box: "h-7 w-7", px: 28, text: "text-[15px]" },
+  md: { box: "h-8 w-8", px: 32, text: "text-base" },
+  lg: { box: "h-11 w-11", px: 44, text: "text-lg" },
 };
 
 export function BrandLogo({
@@ -22,6 +22,8 @@ export function BrandLogo({
   return (
     <div className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       <svg
+        width={styles.px}
+        height={styles.px}
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

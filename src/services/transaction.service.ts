@@ -17,6 +17,7 @@ export interface TransactionQueryParams {
   endDate?: string;
   sortBy?: string;
   sortOrder?: string;
+  tzOffset?: number;
 }
 
 export const transactionService = {

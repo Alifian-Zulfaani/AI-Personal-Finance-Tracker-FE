@@ -2,14 +2,24 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { transactionService, getApiErrorMessage, type TransactionQueryParams } from "@/services";
-import { Transaction } from "@/types";
-import { formatGroupDateLabel } from "@/lib/utils";
+import { DailyTotal, Transaction } from "@/types";
+import { formatGroupDateLabel, getLocalDateKey } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { DEFAULT_CATEGORIES } from "@/components/transactions/TransactionFormModal";
+
+export interface TransactionGroup {
+  dateKey: string;
+  label: string;
+  items: Transaction[];
+  totalIncome: number;
+  totalExpense: number;
+  totalCount: number;
+}
 
 export function useTransactions() {
   const { toast } = useToast();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [dailyTotals, setDailyTotals] = useState<Record<string, DailyTotal>>({});
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -46,6 +56,7 @@ export function useTransactions() {
         limit: 15,
         sortBy: "date",
         sortOrder: "desc",
+        tzOffset: new Date().getTimezoneOffset(),
       };
       if (filterType) params.type = filterType;
       if (filterCategory) params.category = filterCategory;
@@ -54,6 +65,7 @@ export function useTransactions() {
       const res = await transactionService.getAll(params);
       if (res.data.data) {
         setTransactions(res.data.data.transactions);
+        setDailyTotals(res.data.data.dailyTotals ?? {});
         setTotalPages(res.data.data.pagination.totalPages);
         setTotal(res.data.data.pagination.total);
       }
@@ -78,19 +90,32 @@ export function useTransactions() {
     return () => window.removeEventListener("transactions:updated", onUpdated);
   }, [loadTransactions, loadCategories]);
 
-  const groupedTransactions = useMemo(() => {
-    const groups: { label: string; items: Transaction[] }[] = [];
+  const groupedTransactions = useMemo<TransactionGroup[]>(() => {
+    const groups: TransactionGroup[] = [];
     for (const tx of transactions) {
-      const label = formatGroupDateLabel(tx.date);
-      const existing = groups.find((g) => g.label === label);
-      if (existing) {
-        existing.items.push(tx);
-      } else {
-        groups.push({ label, items: [tx] });
+      const dateKey = getLocalDateKey(tx.date);
+      let group = groups.find((g) => g.dateKey === dateKey);
+      if (!group) {
+        const apiTotal = dailyTotals[dateKey];
+        group = {
+          dateKey,
+          label: formatGroupDateLabel(tx.date),
+          items: [],
+          totalIncome: apiTotal?.income ?? 0,
+          totalExpense: apiTotal?.expense ?? 0,
+          totalCount: apiTotal?.count ?? 0,
+        };
+        groups.push(group);
+      }
+      group.items.push(tx);
+      if (!dailyTotals[dateKey]) {
+        group.totalCount += 1;
+        if (tx.type === "INCOME") group.totalIncome += tx.amount;
+        else group.totalExpense += tx.amount;
       }
     }
     return groups;
-  }, [transactions]);
+  }, [transactions, dailyTotals]);
 
   const deleteTransaction = useCallback(
     async (id: string) => {
