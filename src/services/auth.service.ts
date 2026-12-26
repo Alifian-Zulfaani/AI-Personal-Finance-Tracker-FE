@@ -10,4 +10,7 @@ export const authService = {
 
   getProfile: () =>
     api.get<ApiResponse<{ user: AuthResponse["user"] }>>("/auth/profile"),
+
+  updateProfile: (data: { name?: string; avatarUrl?: string | null }) =>
+    api.patch<ApiResponse<{ user: AuthResponse["user"] }>>("/auth/profile", data),
 };

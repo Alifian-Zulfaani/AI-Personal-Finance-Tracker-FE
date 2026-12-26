@@ -11,6 +11,7 @@ import {
   formatHeaderDate,
 } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { CategoryIcon } from "@/components/transactions/CategoryIcon";
 import {
   ArrowDown,
@@ -43,13 +44,6 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const { summary, recentTx, isLoading, topCategories, trendRangeLabel } = useDashboard();
   const [hideBalance, setHideBalance] = useState(true);
-
-  const initials = (user?.name || "U")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 
   const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
     if (active && payload && payload.length) {
@@ -108,9 +102,9 @@ export default function DashboardPage() {
         <Link
           href="/account"
           aria-label="Buka profil akun"
-          className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold shrink-0 hover:opacity-90 transition-opacity"
+          className="shrink-0 hover:opacity-90 transition-opacity"
         >
-          {initials}
+          <UserAvatar user={user} size="md" rounded="full" />
         </Link>
       </header>
 
